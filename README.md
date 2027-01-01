@@ -2,6 +2,17 @@
 
 A desktop screen recorder that zooms in on your clicks by itself, in any app on any screen.
 
+## Download
+
+**[Download Swoopcast for Windows](https://github.com/AmrutRaote/swoopcast/releases/latest)** (Windows 10 or 11, 64-bit)
+
+- `Swoopcast-…-setup.exe` installs it like any other app.
+- `Swoopcast-…-portable.zip` needs no installing: unzip it and run `Swoopcast.exe`.
+
+The app isn't code-signed yet, so Windows shows a warning the first time. Choose **More info**, then **Run anyway**.
+
+## What's in this repository
+
 | Folder | What it is |
 | --- | --- |
 | `desktop` | The app: Electron, React, TypeScript, Tailwind CSS |
@@ -80,4 +91,4 @@ If recordings look wrong on a particular graphics card, start the app with the e
 
 ## Licences to know about
 
-FFmpeg is the LGPL build and ships as a separate program with its licence beside it. Mediabunny, which reads and writes the video files, is MPL-2.0. Both allow commercial use. The other libraries are MIT, ISC, OFL or Apache-2.0.
+FFmpeg is the LGPL build and ships unmodified as a separate program with its licence beside it. The builds and their source come from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) and [ffmpeg.org](https://ffmpeg.org/download.html). Mediabunny, which reads and writes the video files, is MPL-2.0. Both allow commercial use. The other libraries are MIT, ISC, OFL or Apache-2.0.

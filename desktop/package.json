@@ -1,7 +1,7 @@
 {
   "name": "swoopcast",
   "productName": "Swoopcast",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Record any screen or window and get smooth automatic zooms on every click.",
   "author": "Swoopcast",
   "license": "UNLICENSED",

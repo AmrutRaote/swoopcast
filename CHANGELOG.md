@@ -6,6 +6,8 @@ Add a line under Unreleased with each change. The release script turns that sect
 
 ## Unreleased
 
+## 1.1.0 - 2027-01-01
+
 - Minimised windows now show up under "What do you want to record?" on Windows, and reopen by themselves when recording starts
 - Zooms can be resized by dragging the corners of the frame in the Zoom panel, as well as with the Magnification slider
 - The frame in the Zoom panel now shows the real visible area when the recording is cropped to fill

@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   desktop:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     defaults:
       run:
         working-directory: desktop
@@ -27,7 +27,11 @@ jobs:
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
       - run: npm test
+      # First, because the page is built into the program.
       - run: npm run build
+      # Compiled but not run: Tauri needs a manifest that Cargo doesn't give test programs, so Windows won't start them.
+      - run: cargo test --locked --no-run
+        working-directory: desktop/src-tauri
 
   share-server:
     runs-on: ubuntu-latest

@@ -1,8 +1,9 @@
 import { AppWindow, Camera, CameraOff, ExternalLink, Mic, MicOff, Monitor, RefreshCw, Settings2, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { DEFAULT_RECORDING } from '@shared/defaults'
-import type { CaptureSource, PermissionReport, ProjectSummary, RecordingConfig } from '@shared/types'
-import { fileSize, mediaUrl, readableError, timecode } from '@/lib/format'
+import type { CaptureSource, ProjectSummary, RecordingConfig } from '@shared/types'
+import { fileSize, readableError, timecode } from '@/lib/format'
+import { mediaUrl } from '@/lib/media'
 import { Button, Choices, IconButton, Toggle } from '@/ui/controls'
 import { Dialog } from '@/ui/Dialog'
 import { ThemeToggle } from '@/ui/ThemeToggle'
@@ -17,7 +18,6 @@ export function Studio({ error, onOpen, onOpenSettings }: {
   const [sources, setSources] = useState<CaptureSource[] | null>(null)
   const [chosen, setChosen] = useState<string | null>(null)
   const [setup, setSetup] = useState<Setup>(DEFAULT_RECORDING)
-  const [permissions, setPermissions] = useState<PermissionReport | null>(null)
   const [shortcut, setShortcut] = useState('')
   const [starting, setStarting] = useState(false)
   const [problem, setProblem] = useState<string | null>(error)
@@ -30,7 +30,6 @@ export function Studio({ error, onOpen, onOpenSettings }: {
 
   useEffect(() => {
     void refresh()
-    void window.swoop.permissions().then(setPermissions)
     void window.swoop.settings().then((s) => {
       setSetup(s.lastRecording)
       setShortcut(s.stopShortcut)
@@ -46,7 +45,7 @@ export function Studio({ error, onOpen, onOpenSettings }: {
     setStarting(true)
     setProblem(null)
     try {
-      const { id, kind, name, displayId } = source
+      const { id, kind, name } = source
       // The saved choice may have been unplugged since. The pickers already show
       // that as "none", so record what they show.
       const plugged = new Set((await navigator.mediaDevices.enumerateDevices()).map((d) => d.deviceId))
@@ -55,9 +54,8 @@ export function Studio({ error, onOpen, onOpenSettings }: {
         ...setup,
         micDeviceId: present(setup.micDeviceId),
         cameraDeviceId: present(setup.cameraDeviceId),
-        systemAudio: setup.systemAudio && permissions?.platform !== 'linux',
         captureTypedText: setup.captureTypedText && !setup.plain,
-        source: { id, kind, name, displayId }
+        source: { id, kind, name }
       })
     } catch (e) {
       setProblem(readableError(e))
@@ -89,8 +87,7 @@ export function Studio({ error, onOpen, onOpenSettings }: {
           <Toggle label="Normal recording" hint="Just the screen, like any other recorder. No zooms, effects or background."
             checked={setup.plain} onChange={(plain) => setSetup((s) => ({ ...s, plain }))} />
           <DevicePicker setup={setup} onChange={(patch) => setSetup((s) => ({ ...s, ...patch }))} />
-          <Toggle label="Record computer sound" checked={setup.systemAudio} disabled={permissions?.platform === 'linux'}
-            hint={permissions?.platform === 'linux' ? 'Not available on Linux' : undefined}
+          <Toggle label="Record computer sound" checked={setup.systemAudio}
             onChange={(systemAudio) => setSetup((s) => ({ ...s, systemAudio }))} />
           <Toggle label="Record what I type" disabled={setup.plain}
             hint={setup.plain ? 'Keys and clicks aren’t recorded in a normal recording.' : 'Saves every letter, passwords included. Shortcuts are recorded either way.'}
@@ -102,7 +99,6 @@ export function Studio({ error, onOpen, onOpenSettings }: {
               onChange={(fps) => setSetup((s) => ({ ...s, fps: fps as Setup['fps'] }))} />
           </div>
 
-          <Notices report={permissions} />
           {problem && <p role="alert" className="rounded bg-rec/10 px-3 py-2 leading-snug text-alert">{problem}</p>}
 
           <div>
@@ -122,7 +118,7 @@ export function Studio({ error, onOpen, onOpenSettings }: {
 
 function SourceGrid({ sources, chosen, onChoose }: { sources: CaptureSource[] | null; chosen: string | null; onChoose: (id: string) => void }): ReactNode {
   if (!sources) return <p className="text-soft">Looking for screens and windows…</p>
-  if (!sources.length) return <p className="max-w-prose leading-relaxed text-soft">Nothing to record was found. Check that Swoopcast is allowed to record the screen, then look again.</p>
+  if (!sources.length) return <p className="max-w-prose leading-relaxed text-soft">Nothing to record was found. Look again in a moment.</p>
   return (
     <div role="radiogroup" aria-labelledby="pick" className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-4">
       {sources.map((s) => {
@@ -158,7 +154,12 @@ function DevicePicker({ setup, onChange }: { setup: Setup; onChange: (patch: Par
     const load = (): void => void navigator.mediaDevices.enumerateDevices().then(setDevices)
     load()
     navigator.mediaDevices.addEventListener('devicechange', load)
-    return () => navigator.mediaDevices.removeEventListener('devicechange', load)
+    // On the very first start the names may not be readable until the window is up.
+    window.addEventListener('focus', load)
+    return () => {
+      navigator.mediaDevices.removeEventListener('devicechange', load)
+      window.removeEventListener('focus', load)
+    }
   }, [])
 
   const row = (kind: 'audioinput' | 'videoinput', value: string | null, label: string, set: (id: string | null) => void, On: typeof Mic, Off: typeof Mic): ReactNode => {
@@ -181,29 +182,6 @@ function DevicePicker({ setup, onChange }: { setup: Setup; onChange: (patch: Par
       {row('audioinput', setup.micDeviceId, 'Microphone', (micDeviceId) => onChange({ micDeviceId }), Mic, MicOff)}
       {row('videoinput', setup.cameraDeviceId, 'Webcam', (cameraDeviceId) => onChange({ cameraDeviceId }), Camera, CameraOff)}
     </div>
-  )
-}
-
-function Notices({ report }: { report: PermissionReport | null }): ReactNode {
-  if (!report) return null
-  const box = 'grid gap-2 rounded bg-tape/25 px-3 py-2.5 leading-snug'
-  return (
-    <>
-      {report.screen === 'denied' && (
-        <div className={box}>
-          Swoopcast isn’t allowed to record your screen yet.
-          <Button onClick={() => window.swoop.openPermissionSettings('screen')}>Open privacy settings</Button>
-        </div>
-      )}
-      {report.input === 'denied' && (
-        <div className={box}>
-          Automatic zoom needs permission to see clicks in other apps.
-          <Button onClick={() => window.swoop.openPermissionSettings('input')}>Open accessibility settings</Button>
-        </div>
-      )}
-      {report.note && <p className={box}>{report.note}</p>}
-      {!report.note && !report.cleanCursor && <p className={box}>Recordings here keep the system cursor, so cursor styles won’t apply. Everything else works.</p>}
-    </>
   )
 }
 

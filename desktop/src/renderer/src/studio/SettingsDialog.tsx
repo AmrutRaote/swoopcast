@@ -5,7 +5,7 @@ import { readableError } from '@/lib/format'
 import { Button } from '@/ui/controls'
 import { Dialog } from '@/ui/Dialog'
 
-/** Turns a key event into Electron's accelerator format, or null until it's a full combination. */
+/** Turns a key event into a shortcut like `Control+Alt+S`, or null until it's a full combination. */
 function accelerator(e: KeyboardEvent): string | null {
   const code = e.code
   const key = /^Key[A-Z]$/.test(code) ? code.slice(3) : /^Digit\d$/.test(code) ? code.slice(5) : /^F\d{1,2}$/.test(code) ? code : null

@@ -2,8 +2,7 @@ import {
   getFirstEncodableVideoCodec, MediaStreamAudioTrackSource, MediaStreamVideoTrackSource, MkvOutputFormat, Output,
   StreamTarget, WebMOutputFormat
 } from 'mediabunny'
-import type { HudSession } from '@shared/ipc'
-import type { RecordedTrack, TrackName } from '@shared/types'
+import type { RecordedTrack, RecordingConfig, TrackName } from '@shared/types'
 
 const now = (): number => performance.timeOrigin + performance.now()
 
@@ -12,7 +11,7 @@ interface ActiveTrack {
   info: RecordedTrack
 }
 
-/** Opens the camera, microphone and system audio for one take and streams each to its own file. */
+/** Opens the camera and microphone for one take and streams each to its own file. */
 export class TrackRecorder {
   readonly camera: MediaStream | null = null
   private readonly streams: Partial<Record<TrackName, MediaStreamTrack>> = {}
@@ -20,10 +19,10 @@ export class TrackRecorder {
   private readonly meter = new AnalyserNode(this.context, { fftSize: 512 })
   private active: ActiveTrack[] = []
 
-  private constructor(private readonly session: HudSession) {}
+  private constructor(private readonly config: RecordingConfig) {}
 
-  static async open(session: HudSession): Promise<TrackRecorder> {
-    const recorder = new TrackRecorder(session)
+  static async open(config: RecordingConfig): Promise<TrackRecorder> {
+    const recorder = new TrackRecorder(config)
     try {
       await recorder.acquire()
       return recorder
@@ -34,7 +33,7 @@ export class TrackRecorder {
   }
 
   private async acquire(): Promise<void> {
-    const { config, recordScreen } = this.session
+    const { config } = this
     if (config.cameraDeviceId) {
       const stream = await navigator.mediaDevices
         .getUserMedia({
@@ -53,41 +52,16 @@ export class TrackRecorder {
       const stream = await navigator.mediaDevices
         .getUserMedia({ audio: { deviceId: { exact: config.micDeviceId }, echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
         .catch(explain('microphone'))
-      this.streams.mic = this.steady(stream, true)
-    }
-    if (config.systemAudio || recordScreen) await this.openDisplay(recordScreen, config.systemAudio)
-  }
-
-  private async openDisplay(keepVideo: boolean, withSound: boolean): Promise<void> {
-    const { config } = this.session
-    try {
-      const display = await navigator.mediaDevices.getDisplayMedia({
-        video: { frameRate: { ideal: config.fps, max: config.fps } },
-        audio: withSound
-          ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-          : false
-      })
-      const audio = display.getAudioTracks()[0]
-      if (audio) this.streams.system = this.steady(new MediaStream([audio]), false)
-      const video = display.getVideoTracks()[0]
-      // Sound can only be asked for along with a picture, so drop the picture when the native engine has it.
-      if (keepVideo) this.streams.screen = video
-      else video?.stop()
-    } catch (error) {
-      if (keepVideo) throw new Error('That screen or window couldn’t be recorded. Look again and pick another one.', { cause: error })
-      console.warn('[hud] recording without system audio:', error)
+      this.streams.mic = this.steady(stream)
     }
   }
 
-  /**
-   * Loopback audio simply stops arriving while nothing plays. Passing it through
-   * an audio graph fills those gaps with silence, which keeps it in sync.
-   */
-  private steady(stream: MediaStream, metered: boolean): MediaStreamTrack {
+  /** Through an audio graph, which also feeds the meter and fills any gaps with silence. */
+  private steady(stream: MediaStream): MediaStreamTrack {
     const source = this.context.createMediaStreamSource(stream)
     const out = new MediaStreamAudioDestinationNode(this.context, { channelCount: 2 })
     source.connect(out)
-    if (metered) source.connect(this.meter)
+    source.connect(this.meter)
     return out.stream.getAudioTracks()[0]!
   }
 
@@ -102,9 +76,7 @@ export class TrackRecorder {
     return Boolean(this.streams.mic)
   }
 
-  /** `withScreen` is set when the native engine failed after this was opened, so the picture is ours to record. */
-  async begin(withScreen: boolean): Promise<void> {
-    if (withScreen && !this.streams.screen) await this.openDisplay(true, false)
+  async begin(): Promise<void> {
     await this.context.resume()
     const entries = Object.entries(this.streams) as Array<[TrackName, MediaStreamTrack]>
     this.active = await Promise.all(entries.map(([name, track]) => this.record(name, track)))
@@ -122,7 +94,7 @@ export class TrackRecorder {
     })
     if (isVideo) {
       const { width = 1280, height = 720 } = track.getSettings()
-      const bitrate = name === 'screen' ? 30_000_000 : 6_000_000
+      const bitrate = 6_000_000
       const codec = (await getFirstEncodableVideoCodec(['avc', 'vp9', 'vp8'], { width, height, bitrate })) ?? 'vp8'
       const source = new MediaStreamVideoTrackSource(track as MediaStreamVideoTrack, {
         codec,

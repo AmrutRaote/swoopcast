@@ -4,7 +4,7 @@ import type { RecorderState } from '@shared/types'
 import { readableError, timecode } from '@/lib/format'
 import { TrackRecorder } from './trackRecorder'
 
-/** The small floating bar shown while recording. It also records the webcam and sound. */
+/** The small floating bar shown while recording. It also records the webcam and microphone. */
 export function Hud(): ReactNode {
   const [state, setState] = useState<RecorderState | null>(null)
   const [camera, setCamera] = useState<MediaStream | null>(null)
@@ -33,7 +33,7 @@ export function Hud(): ReactNode {
       const r = recorder.current
       if (!r) return
       if (command === 'finish') return window.swoop.hudFinished(await r.finish())
-      await r.begin(command === 'begin-with-screen').then(
+      await r.begin().then(
         () => window.swoop.hudBegan(null),
         (e) => window.swoop.hudBegan(readableError(e))
       )

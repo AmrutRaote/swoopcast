@@ -1,18 +1,18 @@
-import { ALL_FORMATS, CanvasSink, Input, UrlSource } from 'mediabunny'
+import { CanvasSink } from 'mediabunny'
 import { DEFAULT_LOOK, PLAIN_LOOK } from '@shared/defaults'
 import type { EditState, InputLog, Look, Project, ZoomSegment } from '@shared/types'
 import { autoZooms, type ZoomClick } from '@/engine/autozoom'
 import { pairPresses } from '@/engine/cursor'
 import { findElement } from '@/engine/element'
 import { newId } from '@/engine/timeline'
-import { mediaUrl } from '@/lib/format'
+import { mediaUrl, openMedia } from '@/lib/media'
 
 const SCAN_WIDTH = 1280
 /** Look just before the press: clicking a button often changes or removes it. */
 const LOOK_BACK = 0.08
 
 async function withFrames<T>(project: Project, width: number, work: (sink: CanvasSink) => Promise<T>): Promise<T> {
-  using input = new Input({ source: new UrlSource(mediaUrl(project.id, project.media.screen.file)), formats: ALL_FORMATS })
+  using input = openMedia(mediaUrl(project.id, project.media.screen.file))
   const track = await input.getPrimaryVideoTrack()
   if (!track) throw new Error('This recording has no video in it.')
   // Awaited here so the file stays open until the work is done.

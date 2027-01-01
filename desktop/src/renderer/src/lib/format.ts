@@ -11,10 +11,4 @@ export function fileSize(bytes: number): string {
   return bytes < 1e9 ? `${(bytes / 1e6).toFixed(0)} MB` : `${(bytes / 1e9).toFixed(1)} GB`
 }
 
-/** Electron wraps errors from the main process in its own sentence. People should only see ours. */
-export function readableError(error: unknown): string {
-  const text = error instanceof Error ? error.message : String(error)
-  return text.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '')
-}
-
-export const mediaUrl = (id: string, file: string): string => `media://${id}/${encodeURIComponent(file)}`
+export const readableError = (error: unknown): string => (error instanceof Error ? error.message : String(error))

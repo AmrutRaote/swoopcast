@@ -6,6 +6,12 @@ Add a line under Unreleased with each change. The release script turns that sect
 
 ## Unreleased
 
+- Rewritten in Rust. The installer is about 2 MB instead of 150 MB, and the app about 5 MB instead of 500 MB
+- Recordings and settings from earlier versions carry over, except the share link token, which has to be entered once more
+- Uninstall the old version before installing this one
+- Windows only. Linux and macOS are no longer supported
+- The portable version is a single file with nothing to unzip
+
 ## 1.2.1 - 2027-01-01
 
 - Fixed the Windows installer build, so releases now come with a setup file as well as the portable version

@@ -1,9 +1,10 @@
 import { registerAacEncoder } from '@mediabunny/aac-encoder'
 import { GIFEncoder, applyPalette, quantize } from 'gifenc'
 import {
-  ALL_FORMATS, AudioSample, AudioSampleSource, canEncodeAudio, getFirstEncodableVideoCodec, Input,
-  Mp4OutputFormat, Output, StreamTarget, UrlSource, VideoSample, VideoSampleSink, VideoSampleSource
+  AudioSample, AudioSampleSource, canEncodeAudio, getFirstEncodableVideoCodec, Input,
+  Mp4OutputFormat, Output, StreamTarget, VideoSample, VideoSampleSink, VideoSampleSource
 } from 'mediabunny'
+import { mediaUrl, openMedia } from '@/lib/media'
 import type { Project } from '@shared/types'
 import { Compositor } from '@/engine/compositor'
 import { locate, outputDuration } from '@/engine/timeline'
@@ -22,9 +23,7 @@ const waiting = new Map<number, () => void>()
 let sequence = 0
 let cancelled = false
 
-const mediaUrl = (id: string, file: string): string => `media://${id}/${encodeURIComponent(file)}`
-
-/** Hands a chunk to the main process and waits for the disk, so a slow drive slows the encoder down too. */
+/** Hands a chunk to the page and waits for the disk, so a slow drive slows the encoder down too. */
 function write(position: number, data: Uint8Array<ArrayBuffer>): Promise<void> {
   const id = sequence++
   const copy = data.slice()
@@ -35,7 +34,7 @@ function write(position: number, data: Uint8Array<ArrayBuffer>): Promise<void> {
 }
 
 async function openVideo(url: string): Promise<{ input: Input; sink: VideoSampleSink }> {
-  const input = new Input({ source: new UrlSource(url), formats: ALL_FORMATS })
+  const input = openMedia(url)
   const track = await input.getPrimaryVideoTrack()
   if (!track || !(await track.canDecode())) throw new Error('A recorded video file can’t be read.')
   return { input, sink: new VideoSampleSink(track) }

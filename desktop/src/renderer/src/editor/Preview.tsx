@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Project } from '@shared/types'
 import type { Compositor } from '@/engine/compositor'
 import { outputSize } from '@/engine/presets'
-import { mediaUrl } from '@/lib/format'
+import { mediaUrl } from '@/lib/media'
 import { useEditor } from './store'
 import { usePlayback, type MediaRefs } from './usePlayback'
 

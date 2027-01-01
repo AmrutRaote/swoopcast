@@ -1,5 +1,5 @@
 import fontUrl from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url'
-import type { ExportTicket } from '@shared/ipc'
+import type { ExportTicket } from '@/lib/swoop'
 import type { ExportJob, FromWorker, ToWorker } from './messages'
 import ExportWorker from './worker?worker'
 

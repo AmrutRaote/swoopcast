@@ -1,5 +1,9 @@
+dist
+src-tauri/target
+src-tauri/gen
 node_modules
+*.tsbuildinfo
+# Left over from the Electron version
 out
 release
 vendor
-*.tsbuildinfo

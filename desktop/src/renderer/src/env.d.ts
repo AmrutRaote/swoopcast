@@ -1,7 +1,7 @@
-import type { SwoopApi } from '@shared/ipc'
+import type { swoop } from './lib/swoop'
 
 declare global {
   interface Window {
-    swoop: SwoopApi
+    swoop: typeof swoop
   }
 }

@@ -1,4 +1,5 @@
-import { ALL_FORMATS, AudioSampleSink, Input, UrlSource } from 'mediabunny'
+import { AudioSampleSink, type Input } from 'mediabunny'
+import { openMedia } from '@/lib/media'
 import type { Clip } from '@shared/types'
 import { clipLength } from '@/engine/timeline'
 import { stretch } from '@/engine/stretch'
@@ -29,7 +30,7 @@ class TrackReader {
   ) {}
 
   static async open(track: AudioTrack): Promise<TrackReader | null> {
-    const input = new Input({ source: new UrlSource(track.url), formats: ALL_FORMATS })
+    const input = openMedia(track.url)
     const audio = await input.getPrimaryAudioTrack()
     if (!audio || !(await audio.canDecode())) {
       input.dispose()

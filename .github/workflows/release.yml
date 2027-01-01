@@ -30,17 +30,13 @@ jobs:
 
       - run: npm ci
         working-directory: desktop
-      # The install only warns if this download fails. A release without it would
-      # quietly lose the custom cursor, so here it has to be present.
-      - name: Check the capture engine
-        run: test -f desktop/vendor/win32-x64/ffmpeg.exe
       - run: npm test
         working-directory: desktop
-      - run: npm run dist:win -- --publish never
+      - run: npm run dist -- -- --locked
         working-directory: desktop
 
       - name: Publish
-        run: >
-          gh release create "$TAG"
-          desktop/release/*-setup.exe desktop/release/*-portable.zip
-          --verify-tag --title "Swoopcast ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
+        run: |
+          cp desktop/src-tauri/target/release/bundle/nsis/*-setup.exe "Swoopcast-${TAG#v}-setup.exe"
+          cp desktop/src-tauri/target/release/swoopcast.exe "Swoopcast-${TAG#v}-portable.exe"
+          gh release create "$TAG" Swoopcast-*.exe --verify-tag --title "Swoopcast ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"

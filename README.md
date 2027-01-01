@@ -7,7 +7,9 @@ A desktop screen recorder that zooms in on your clicks by itself, in any app on 
 **[Download Swoopcast for Windows](https://github.com/AmrutRaote/swoopcast/releases/latest)** (Windows 10 or 11, 64-bit)
 
 - `Swoopcast-…-setup.exe` installs it like any other app.
-- `Swoopcast-…-portable.zip` needs no installing: unzip it and run `Swoopcast.exe`.
+- `Swoopcast-…-portable.exe` needs no installing. Just run it.
+
+Coming from 1.x? Uninstall it first. Your recordings stay.
 
 The app isn't code-signed yet, so Windows shows a warning the first time. Choose **More info**, then **Run anyway**.
 
@@ -15,21 +17,22 @@ The app isn't code-signed yet, so Windows shows a warning the first time. Choose
 
 | Folder | What it is |
 | --- | --- |
-| `desktop` | The app: Electron, React, TypeScript, Tailwind CSS |
+| `desktop/src-tauri` | The app itself, in Rust: recording, files, sharing |
+| `desktop/src` | Its screens and the video editor: React, TypeScript, Tailwind CSS |
 | `share-server` | Optional. A small Next.js app that hosts share links in your own storage bucket |
 
-"Swoopcast" is a working name. To rename the app, search for it in `desktop` and replace `desktop/build/icon.*`.
+"Swoopcast" is a working name. To rename the app, search for it in `desktop` and replace `desktop/src-tauri/icons`.
 
 ## Run it
 
-You need Node.js 22 or later.
+You need Windows, Node.js 22 or later, and [Rust](https://rustup.rs).
 
 ```bash
 cd desktop
-npm install       # also downloads the Windows capture engine, about 165 MB, once
-npm run dev       # run with live reload
-npm test          # unit tests
-npm run dist:win  # installer and portable zip, in desktop/release
+npm install
+npm run dev    # run with live reload
+npm test       # editor tests
+npm run dist   # installer, in desktop/src-tauri/target/release/bundle
 ```
 
 The installer isn't code-signed, so Windows SmartScreen will warn the first time. Choose **More info**, then **Run anyway**. Sign it with your own certificate before giving it to other people.
@@ -43,11 +46,11 @@ node scripts/release.mjs patch   # fixes. Use minor for features, major for brea
 git push --follow-tags
 ```
 
-The script updates the version everywhere, commits it and tags it. Pushing the tag makes GitHub build the Windows installer and the portable zip and publish them on the Releases page. Every push to `main` also runs the tests and both builds.
+The script updates the version everywhere, commits it and tags it. Pushing the tag makes GitHub build the Windows installer and the portable version and publish them on the Releases page. Every push to `main` also runs the tests and both builds.
 
 ## How it works
 
-1. **Capture.** FFmpeg records the screen or window through Windows Graphics Capture, with the system cursor left out. Chromium can't leave it out, which is why the app doesn't use it for this. If FFmpeg can't start, the app falls back to Chromium by itself and turns off cursor styling for that recording.
+1. **Capture.** `record.rs` films the screen or window with Windows Graphics Capture, without the system cursor, and encodes it with Media Foundation on the graphics card. Nothing is bundled for this: both are part of Windows. So is WebView2, which shows the editor.
 2. **Input.** A system-wide hook logs clicks, movement, scrolling and shortcuts. Times are lined up with the first video frame.
 3. **Zooms.** `engine/autozoom.ts` groups clicks into zooms. `engine/element.ts` finds the button or field that was clicked by looking at the pixels around it.
 4. **Drawing.** `engine/compositor.ts` draws every frame for both the preview and the export, so they always match.
@@ -76,19 +79,12 @@ Shortcuts such as Ctrl+K are always recorded. Ordinary typing is stored as timin
 
 **Normal recording** doesn't listen to the mouse or keyboard at all. It records the screen with its ordinary cursor, and opens in the editor with no zooms, background or effects.
 
-## Platform support
+## Limits
 
-| | Zoom on clicks in any app | Custom cursor | Computer sound |
-| --- | --- | --- | --- |
-| Windows 10 and 11 | Yes | Yes | Yes |
-| Linux, X11 | Yes | Yes | No |
-| Linux, Wayland | No, add zooms by hand | No | No |
-| macOS 13 or later | Yes, needs Accessibility permission | No | Yes |
-
-Recording a single window on Linux needs the `x11-utils` package. Key labels assume a US keyboard layout for symbols.
-
-If recordings look wrong on a particular graphics card, start the app with the environment variable `SWOOPCAST_ENGINE=chromium` to use the fallback engine.
+- Windows 10 draws a yellow border around whatever is being recorded. It isn't in the video.
+- Most graphics cards can't encode H.264 wider than 4096 pixels, so a 5K screen can't be recorded whole.
+- Key labels assume a US keyboard layout for symbols.
 
 ## Licences to know about
 
-FFmpeg is the LGPL build and ships unmodified as a separate program with its licence beside it. The builds and their source come from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds) and [ffmpeg.org](https://ffmpeg.org/download.html). Mediabunny, which reads and writes the video files, is MPL-2.0. Both allow commercial use. The other libraries are MIT, ISC, OFL or Apache-2.0.
+Mediabunny, which reads and writes the video files, is MPL-2.0. It allows commercial use. The other libraries are MIT, ISC, OFL, BSD, Zlib, Unicode or Apache-2.0.

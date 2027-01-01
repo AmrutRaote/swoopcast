@@ -31,7 +31,7 @@
 }
 
 /*
- * Electron sets this from the person's choice, so there's no class to add and
+ * Tauri sets this from the person's choice, so there's no class to add and
  * no flash of the wrong theme. Ink and paper swap ends; amber, blue and red keep
  * their meaning and only shift enough to stay readable.
  */

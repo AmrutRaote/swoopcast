@@ -10,11 +10,10 @@ export interface Rect {
 // ---------------------------------------------------------------- recording
 
 export interface CaptureSource {
-  /** Electron's desktopCapturer id, e.g. `screen:0:0` or `window:132456:0`. */
+  /** `screen:` or `window:` and the Windows handle. */
   id: string
   kind: 'screen' | 'window'
   name: string
-  displayId: string
   /** Null when there's nothing to show, which is always the case for a minimised window. */
   thumbnail: string | null
   icon: string | null
@@ -22,7 +21,7 @@ export interface CaptureSource {
 }
 
 export interface RecordingConfig {
-  source: Pick<CaptureSource, 'id' | 'kind' | 'name' | 'displayId'>
+  source: Pick<CaptureSource, 'id' | 'kind' | 'name'>
   fps: 30 | 60
   countdown: 0 | 3 | 5
   micDeviceId: string | null
@@ -34,11 +33,12 @@ export interface RecordingConfig {
   captureTypedText: boolean
 }
 
-export type TrackName = 'screen' | 'camera' | 'mic' | 'system'
+/** What the recording bar records. The screen and the computer's sound are recorded in Rust. */
+export type TrackName = 'camera' | 'mic'
 
 export interface RecordedTrack {
   track: TrackName
-  /** Wall-clock epoch in ms of the first sample. Every process shares this clock. */
+  /** Wall-clock epoch in ms of the first sample. Rust uses the same clock. */
   startEpoch: number
   width?: number
   height?: number
@@ -223,15 +223,6 @@ export interface Settings {
   hasShareToken: boolean
   lastRecording: Omit<RecordingConfig, 'source'>
   defaultLook: Look | null
-}
-
-export interface PermissionReport {
-  platform: Platform
-  screen: 'granted' | 'denied' | 'unknown'
-  input: 'granted' | 'denied' | 'unsupported'
-  /** Set when a capture engine that can leave the OS cursor out is available. */
-  cleanCursor: boolean
-  note: string | null
 }
 
 export type ShareProgress =

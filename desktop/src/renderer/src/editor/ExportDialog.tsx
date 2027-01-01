@@ -1,7 +1,7 @@
 import { Check, Copy, FolderOpen, Link } from 'lucide-react'
 import { canEncodeVideo } from 'mediabunny'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { ExportTicket } from '@shared/ipc'
+import type { ExportTicket } from '@/lib/swoop'
 import type { InputLog, Project, Settings } from '@shared/types'
 import { outputSize } from '@/engine/presets'
 import { outputDuration } from '@/engine/timeline'

@@ -6,6 +6,8 @@ Add a line under Unreleased with each change. The release script turns that sect
 
 ## Unreleased
 
+## 1.2.0 - 2027-01-01
+
 - Normal recording: just the screen with its ordinary cursor, and no clicks or keys recorded
 - Dark and light mode, with a button at the top right. Follows the system until you choose
 - The title bar shows the version that's running

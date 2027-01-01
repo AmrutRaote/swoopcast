@@ -55,15 +55,15 @@ export class TrackRecorder {
         .catch(explain('microphone'))
       this.streams.mic = this.steady(stream, true)
     }
-    if (config.systemAudio || recordScreen) await this.openDisplay(recordScreen)
+    if (config.systemAudio || recordScreen) await this.openDisplay(recordScreen, config.systemAudio)
   }
 
-  private async openDisplay(keepVideo: boolean): Promise<void> {
+  private async openDisplay(keepVideo: boolean, withSound: boolean): Promise<void> {
     const { config } = this.session
     try {
       const display = await navigator.mediaDevices.getDisplayMedia({
         video: { frameRate: { ideal: config.fps, max: config.fps } },
-        audio: config.systemAudio
+        audio: withSound
           ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
           : false
       })
@@ -74,7 +74,7 @@ export class TrackRecorder {
       if (keepVideo) this.streams.screen = video
       else video?.stop()
     } catch (error) {
-      if (keepVideo) throw new Error('Screen access was refused.', { cause: error })
+      if (keepVideo) throw new Error('That screen or window couldn’t be recorded. Look again and pick another one.', { cause: error })
       console.warn('[hud] recording without system audio:', error)
     }
   }
@@ -102,7 +102,9 @@ export class TrackRecorder {
     return Boolean(this.streams.mic)
   }
 
-  async begin(): Promise<void> {
+  /** `withScreen` is set when the native engine failed after this was opened, so the picture is ours to record. */
+  async begin(withScreen: boolean): Promise<void> {
+    if (withScreen && !this.streams.screen) await this.openDisplay(true, false)
     await this.context.resume()
     const entries = Object.entries(this.streams) as Array<[TrackName, MediaStreamTrack]>
     this.active = await Promise.all(entries.map(([name, track]) => this.record(name, track)))

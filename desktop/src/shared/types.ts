@@ -15,8 +15,10 @@ export interface CaptureSource {
   kind: 'screen' | 'window'
   name: string
   displayId: string
-  thumbnail: string
+  /** Null when there's nothing to show, which is always the case for a minimised window. */
+  thumbnail: string | null
   icon: string | null
+  minimised: boolean
 }
 
 export interface RecordingConfig {

@@ -28,6 +28,7 @@ const api: SwoopApi = {
   hudReady: call('hud:ready'),
   hudWrite: call('hud:write'),
   hudFinished: call('hud:finished'),
+  hudBegan: call('hud:began'),
   onHudCommand: listen('hud:command'),
 
   listProjects: call('projects:list'),

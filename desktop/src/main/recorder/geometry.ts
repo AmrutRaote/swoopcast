@@ -69,6 +69,30 @@ async function windowRect(sourceId: string): Promise<Rect | null> {
   }
 }
 
+const RESTORE_TIMEOUT_MS = 4000
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Opens a minimised window and waits for it to stop moving. Does nothing to one that's already open. */
+export async function bringUp(source: Pick<CaptureSource, 'id' | 'kind'>): Promise<void> {
+  const handle = nativeHandle(source.id)
+  const api = user32()
+  if (source.kind !== 'window' || !api || !/^\d+$/.test(handle)) return
+  const hwnd = BigInt(handle)
+  if (!api.isMinimised(hwnd)) return
+  api.restore(hwnd)
+
+  // Windows animates the restore. The video keeps the first size it sees, so
+  // measuring mid-animation would film the whole take at the wrong size.
+  const deadline = Date.now() + RESTORE_TIMEOUT_MS
+  let previous = ''
+  while (Date.now() < deadline) {
+    await sleep(120)
+    const now = JSON.stringify(api.windowRect(hwnd))
+    if (now !== 'null' && now === previous) return
+    previous = now
+  }
+}
+
 /** Keeps the on-screen rectangle of the thing being captured up to date while it's recorded. */
 export class CaptureRegion {
   private rect: Rect
@@ -85,7 +109,7 @@ export class CaptureRegion {
   static async locate(source: Pick<CaptureSource, 'id' | 'kind' | 'displayId'>): Promise<CaptureRegion> {
     if (source.kind === 'screen') return new CaptureRegion(source, displayRect(displayFor(source.displayId)))
     const rect = await windowRect(source.id)
-    if (!rect) throw new Error('That window is minimised or closed. Bring it back on screen and try again.')
+    if (!rect) throw new Error('That window couldn’t be opened. It may have been closed. Look again and pick another one.')
     return new CaptureRegion(source, rect)
   }
 

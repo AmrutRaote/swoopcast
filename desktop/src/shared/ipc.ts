@@ -41,7 +41,9 @@ export interface SwoopApi {
   hudReady(error: string | null): Promise<void>
   hudWrite(track: TrackName, position: number, data: Uint8Array): Promise<void>
   hudFinished(tracks: RecordedTrack[]): Promise<void>
-  onHudCommand(listener: (command: 'begin' | 'finish' | 'abort') => void): () => void
+  /** Sent once every track is rolling, or with the reason one couldn't start. */
+  hudBegan(error: string | null): Promise<void>
+  onHudCommand(listener: (command: 'begin' | 'begin-with-screen' | 'finish') => void): () => void
 
   listProjects(): Promise<ProjectSummary[]>
   loadProject(id: string): Promise<{ project: Project; events: InputLog }>

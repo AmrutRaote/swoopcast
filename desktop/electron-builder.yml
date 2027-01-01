@@ -1,0 +1,44 @@
+appId: app.swoopcast.desktop
+productName: Swoopcast
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - package.json
+asarUnpack:
+  - '**/*.node'
+# Both native modules ship Node-API binaries that run on any Electron version.
+# Rebuilding them would only add a C++ toolchain to what you need installed.
+npmRebuild: false
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: x64
+    - target: zip
+      arch: x64
+  extraResources:
+    - from: vendor/win32-${arch}
+      to: ffmpeg
+  artifactName: Swoopcast-${version}-portable.${ext}
+nsis:
+  artifactName: Swoopcast-${version}-setup.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+mac:
+  icon: build/icon.png
+  category: public.app-category.video
+  target: dmg
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    NSMicrophoneUsageDescription: Swoopcast records your voice when you choose a microphone.
+    NSCameraUsageDescription: Swoopcast records your webcam when you choose a camera.
+    NSAudioCaptureUsageDescription: Swoopcast records computer sound when you turn it on.
+linux:
+  icon: build/icon.png
+  category: AudioVideo
+  target: AppImage

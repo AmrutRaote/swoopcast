@@ -1,0 +1,19 @@
+# Changelog
+
+Versions follow [Semantic Versioning](https://semver.org): the first number changes when something breaks, such as old projects no longer opening, the second for new features, the third for fixes.
+
+Add a line under Unreleased with each change. The release script turns that section into the next version.
+
+## Unreleased
+
+## 1.0.0 - 2027-01-01
+
+First version.
+
+- Records any screen or window, with webcam, microphone and computer sound
+- Zooms in on clicks automatically in any app, and frames the button or field that was clicked
+- Custom smoothed cursor, click effects, drag trails and 3D key overlays
+- Editor with trim, cut, split, speed, manual zooms and undo
+- Seven aspect ratios, including a vertical mode that follows the cursor
+- Exports MP4 up to 4K, and GIF, with no watermark
+- Share links through a self-hosted Next.js server

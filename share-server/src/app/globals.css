@@ -1,0 +1,11 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/schibsted-grotesk';
+
+@theme {
+  --font-sans: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --color-bench: #e6eaee;
+  --color-ink: #1c2a42;
+  --color-soft: #566579;
+  --color-stage: #1a2436;
+  --color-lens: #2f6bff;
+}

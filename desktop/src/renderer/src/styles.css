@@ -1,0 +1,87 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/schibsted-grotesk';
+
+/*
+ * A cool, light workbench with a dark stage. Colour always means something:
+ * amber is footage, blue is camera movement, red is recording.
+ */
+@theme {
+  --font-sans: 'Schibsted Grotesk Variable', 'Segoe UI', system-ui, sans-serif;
+
+  --color-bench: #e6eaee;
+  --color-paper: #f9fbfc;
+  --color-rule: #cbd4dc;
+  --color-ink: #1c2a42;
+  --color-soft: #566579;
+  --color-stage: #1a2436;
+  --color-tape: #f4b540;
+  --color-tape-deep: #c98a17;
+  --color-lens: #2f6bff;
+  --color-lens-deep: #1c4fd0;
+  --color-rec: #d92f3a;
+  --color-rec-deep: #b32029;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-bench font-sans text-sm text-ink antialiased;
+    user-select: none;
+  }
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-lens);
+    outline-offset: 2px;
+  }
+  input[type='range'] {
+    @apply h-4 w-full cursor-pointer appearance-none bg-transparent;
+  }
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--color-ink) var(--fill, 0%), var(--color-rule) var(--fill, 0%));
+  }
+  input[type='range']::-webkit-slider-thumb {
+    @apply -mt-[6px] size-4 appearance-none rounded-full border-2 border-paper bg-ink shadow;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 5px;
+    background: #9aa8b6 content-box;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@keyframes count {
+  from {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+}

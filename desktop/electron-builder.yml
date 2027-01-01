@@ -11,6 +11,10 @@ asarUnpack:
 # Both native modules ship Node-API binaries that run on any Electron version.
 # Rebuilding them would only add a C++ toolchain to what you need installed.
 npmRebuild: false
+# The release workflow uploads the files, and the app doesn't update itself. Left
+# unset, electron-builder still tries to write auto-update details after making
+# the installer, and crashes because it has nowhere to point them.
+publish: null
 win:
   icon: build/icon.ico
   target:
@@ -23,6 +27,8 @@ win:
       to: ffmpeg
   artifactName: Swoopcast-${version}-portable.${ext}
 nsis:
+  # Only auto-update would read the block map this makes.
+  differentialPackage: false
   artifactName: Swoopcast-${version}-setup.${ext}
   oneClick: false
   perMachine: false

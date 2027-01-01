@@ -6,6 +6,8 @@ Add a line under Unreleased with each change. The release script turns that sect
 
 ## Unreleased
 
+- Fixed the Windows installer build, so releases now come with a setup file as well as the portable version
+
 ## 1.2.0 - 2027-01-01
 
 - Normal recording: just the screen with its ordinary cursor, and no clicks or keys recorded

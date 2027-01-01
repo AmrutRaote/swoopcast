@@ -32,9 +32,11 @@ export function Hud(): ReactNode {
     return window.swoop.onHudCommand(async (command) => {
       const r = recorder.current
       if (!r) return
-      if (command === 'begin') await r.begin()
-      else if (command === 'finish') await window.swoop.hudFinished(await r.finish())
-      else r.release()
+      if (command === 'finish') return window.swoop.hudFinished(await r.finish())
+      await r.begin(command === 'begin-with-screen').then(
+        () => window.swoop.hudBegan(null),
+        (e) => window.swoop.hudBegan(readableError(e))
+      )
     })
   }, [])
 

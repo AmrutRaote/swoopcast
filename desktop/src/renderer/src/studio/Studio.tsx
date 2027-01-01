@@ -101,6 +101,7 @@ export function Studio({ error, onOpen, onOpenSettings }: {
             <Button tone="record" className="h-12 w-full text-base" disabled={!source || starting} onClick={record}>
               <span className="size-3 rounded-full bg-white" /> {starting ? 'Getting ready…' : `Record ${source?.kind === 'window' ? 'window' : 'screen'}`}
             </Button>
+            {source?.minimised && <p className="mt-2 text-center">This window will open when recording starts.</p>}
             {shortcut && <p className="mt-2 text-center text-xs text-soft">Press {shortcut.replaceAll('+', ' + ')} to stop from any app</p>}
           </div>
         </section>
@@ -122,8 +123,15 @@ function SourceGrid({ sources, chosen, onChoose }: { sources: CaptureSource[] | 
         return (
           <button key={s.id} type="button" role="radio" aria-checked={active} onClick={() => onChoose(s.id)}
             className={`overflow-hidden rounded-md bg-paper text-left transition-shadow ${active ? 'ring-3 ring-ink' : 'ring-1 ring-rule hover:ring-soft'}`}>
-            <span className="grid aspect-16/10 place-items-center bg-stage">
-              <img src={s.thumbnail} alt="" className="max-h-full max-w-full" />
+            <span className="grid aspect-16/10 place-items-center bg-stage text-paper">
+              {s.thumbnail ? (
+                <img src={s.thumbnail} alt="" className="max-h-full max-w-full" />
+              ) : (
+                <span className="grid justify-items-center gap-2.5 text-xs">
+                  {s.icon ? <img src={s.icon} alt="" className="size-9 sm:size-10" /> : <Icon size={34} strokeWidth={1.5} />}
+                  {s.minimised ? 'Minimised' : 'No preview'}
+                </span>
+              )}
             </span>
             <span className="flex items-center gap-2 px-3 py-2">
               {s.icon ? <img src={s.icon} alt="" className="size-4" /> : <Icon size={16} className="shrink-0" />}

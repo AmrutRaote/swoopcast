@@ -17,7 +17,7 @@ import type {
 import { createProjectDir, deleteProject, writeEvents, writeProject } from '../projects'
 import { canHideFromCapture, createHudWindow, runCountdown } from '../windows'
 import { FfmpegCapture, supportsCleanCapture } from './ffmpeg'
-import { CaptureRegion, ownWindowRect } from './geometry'
+import { bringUp, CaptureRegion, ownWindowRect } from './geometry'
 import { InputRecorder } from './input'
 import { probeVideo } from './probe'
 
@@ -50,6 +50,7 @@ export class RecordingSession extends EventEmitter<{
   private dir = ''
   private recordScreenInHud: boolean
   private hudReady = Promise.withResolvers<void>()
+  private hudBegan = Promise.withResolvers<void>()
   private hudTracks = Promise.withResolvers<RecordedTrack[]>()
   private ending = false
 
@@ -58,6 +59,7 @@ export class RecordingSession extends EventEmitter<{
     this.recordScreenInHud = !supportsCleanCapture()
     // Either can settle before anyone awaits it, and a bare rejection would crash the process.
     this.hudReady.promise.catch(() => undefined)
+    this.hudBegan.promise.catch(() => undefined)
     this.hudTracks.promise.catch(() => undefined)
   }
 
@@ -78,6 +80,7 @@ export class RecordingSession extends EventEmitter<{
   async start(): Promise<void> {
     try {
       this.dir = await createProjectDir(this.id)
+      await bringUp(this.config.source)
       this.region = await CaptureRegion.locate(this.config.source)
 
       // Ask for microphone and camera before the countdown, so a denied
@@ -102,6 +105,7 @@ export class RecordingSession extends EventEmitter<{
     this.hud = createHudWindow(this.config.source.displayId)
     this.hud.webContents.on('render-process-gone', () => {
       this.hudReady.reject(new Error('The recording bar crashed.'))
+      this.hudBegan.reject(new Error('The recording bar crashed.'))
       this.hudTracks.resolve([])
     })
     await withTimeout(this.hudReady.promise, HUD_TIMEOUT_MS, 'The microphone or camera didn’t respond.')
@@ -131,7 +135,10 @@ export class RecordingSession extends EventEmitter<{
         this.recordScreenInHud = true
       }
     }
-    this.hud?.webContents.send('hud:command', 'begin')
+    // By now the HUD has opened its devices. If the native engine has just
+    // failed, this is where the HUD learns that it has to film the screen too.
+    this.hud?.webContents.send('hud:command', this.recordScreenInHud ? 'begin-with-screen' : 'begin')
+    await withTimeout(this.hudBegan.promise, HUD_TIMEOUT_MS, 'The recording didn’t start in time.')
   }
 
   private hudRect(): Rect[] {
@@ -142,6 +149,11 @@ export class RecordingSession extends EventEmitter<{
   acceptHudReady(error: string | null): void {
     if (error) this.hudReady.reject(new Error(error))
     else this.hudReady.resolve()
+  }
+
+  acceptHudBegan(error: string | null): void {
+    if (error) this.hudBegan.reject(new Error(error))
+    else this.hudBegan.resolve()
   }
 
   acceptHudFinished(tracks: RecordedTrack[]): void {

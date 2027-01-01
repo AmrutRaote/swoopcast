@@ -8,6 +8,7 @@ import { discardExport, exportPath, finishExport, openExport, writeExport } from
 import * as projects from './projects'
 import { registerSchemes, serveSchemes } from './protocol'
 import { warmUpEncoder } from './recorder/ffmpeg'
+import { nativeHandle } from './recorder/geometry'
 import { RecordingSession } from './recorder/session'
 import { listSources, permissionReport } from './recorder/sources'
 import { currentSettings, loadSettings, shareToken, updateSettings } from './settings'
@@ -96,11 +97,14 @@ function guardPermissions(): void {
 
   // Reached for system audio, and for video too when the native engine can't run.
   session.defaultSession.setDisplayMediaRequestHandler((request, callback) => {
-    const wanted = recording?.config.source.id
+    const wanted = recording?.config.source
+    const filming = recording?.hudSession.recordScreen ?? false
     desktopCapturer
       .getSources({ types: ['screen', 'window'], thumbnailSize: { width: 0, height: 0 } })
       .then((sources) => {
-        const video = sources.find((s) => s.id === wanted) ?? sources[0]
+        const match = sources.find((s) => wanted && s.id.startsWith(wanted.kind) && nativeHandle(s.id) === nativeHandle(wanted.id))
+        // For sound alone any source will do. For the picture, refusing beats filming the wrong window.
+        const video = match ?? (filming ? undefined : sources[0])
         if (!video) return callback({})
         callback(request.audioRequested && process.platform !== 'linux' ? { video, audio: 'loopback' } : { video })
       })
@@ -130,6 +134,7 @@ function wireIpc(): void {
   handle('recorder:get', () => recording?.current ?? IDLE)
   handle('hud:session', () => recording?.hudSession)
   handle('hud:ready', (error: string | null) => recording?.acceptHudReady(error))
+  handle('hud:began', (error: string | null) => recording?.acceptHudBegan(error))
   handle('hud:write', (track: TrackName, position: number, data: Uint8Array) =>
     recording?.writeTrack(track, position, data)
   )

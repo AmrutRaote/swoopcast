@@ -6,6 +6,11 @@ Add a line under Unreleased with each change. The release script turns that sect
 
 ## Unreleased
 
+- Minimised windows now show up under "What do you want to record?" on Windows, and reopen by themselves when recording starts
+- Windows without a preview picture are listed with their icon instead of being hidden
+- Fixed the backup recorder saving nothing when the main capture engine failed after the countdown
+- Recording now reports an error if a track can't start, instead of carrying on without it
+
 ## 1.0.0 - 2027-01-01
 
 First version.

@@ -1,7 +1,9 @@
 import { AppWindow, AudioLines, Image, MousePointer2, MousePointerClick, Trash2, Video } from 'lucide-react'
 import { useEffect, useState, type ReactNode, type RefObject } from 'react'
 import type { Clip, InputLog, Look, Project, ZoomSegment } from '@shared/types'
-import { ASPECTS, GRADIENTS, SOLIDS } from '@/engine/presets'
+import { computeLayout } from '@/engine/compositor'
+import { MAX_ZOOM, MIN_ZOOM } from '@/engine/focusFrame'
+import { ASPECTS, GRADIENTS, outputSize, SOLIDS } from '@/engine/presets'
 import { Button, Choices, ColorPicker, Slider, Toggle } from '@/ui/controls'
 import { FocusPad } from './FocusPad'
 import { generateZooms } from './prepare'
@@ -63,7 +65,7 @@ export function Inspector({
         {clip ? (
           <ClipPanel clip={clip} only={edit.clips.length === 1} />
         ) : zoom ? (
-          <ZoomPanel key={zoom.id} zoom={zoom} video={video} ratio={project.media.screen.width / project.media.screen.height} />
+          <ZoomPanel key={zoom.id} zoom={zoom} video={video} project={project} />
         ) : (
           <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-1">
             <h2 className="text-base font-semibold sm:col-span-2 lg:col-span-1">{TABS.find((t) => t.id === tab)!.label}</h2>
@@ -110,8 +112,12 @@ function ClipPanel({ clip, only }: { clip: Clip; only: boolean }): ReactNode {
   )
 }
 
-function ZoomPanel({ zoom, video, ratio }: { zoom: ZoomSegment; video: RefObject<HTMLVideoElement | null>; ratio: number }): ReactNode {
+function ZoomPanel({ zoom, video, project }: { zoom: ZoomSegment; video: RefObject<HTMLVideoElement | null>; project: Project }): ReactNode {
   const { change, removeSelection } = useEditor.getState()
+  const { screen } = project.media
+  const { look } = project.edit!
+  const shape = outputSize(look.aspect, screen, 1080)
+  const { view } = computeLayout(shape.width, shape.height, look, screen)
   const patch = (p: Partial<ZoomSegment>): void =>
     change(
       (edit) => ({ ...edit, zooms: edit.zooms.map((z) => (z.id === zoom.id ? { ...z, ...p, origin: 'manual' } : z)) }),
@@ -120,7 +126,7 @@ function ZoomPanel({ zoom, video, ratio }: { zoom: ZoomSegment; video: RefObject
   return (
     <div className="grid gap-5">
       <h2 className="text-base font-semibold">Zoom</h2>
-      <Slider label="Magnification" value={zoom.scale} min={1.1} max={4} step={0.05} format={times} onChange={(scale) => patch({ scale })} />
+      <Slider label="Magnification" value={zoom.scale} min={MIN_ZOOM} max={MAX_ZOOM} step={0.05} format={times} onChange={(scale) => patch({ scale })} />
       <Choices
         label="Camera"
         value={zoom.focus}
@@ -132,7 +138,8 @@ function ZoomPanel({ zoom, video, ratio }: { zoom: ZoomSegment; video: RefObject
       />
       <div>
         <p className="mb-1.5">{zoom.focus === 'fixed' ? 'Point at what to show' : 'Start here, then follow'}</p>
-        <FocusPad video={video} x={zoom.x} y={zoom.y} scale={zoom.scale} ratio={ratio} onChange={(x, y) => patch({ x, y })} />
+        <FocusPad video={video} focus={zoom} view={view} ratio={screen.width / screen.height} onChange={patch} />
+        <p className="mt-1.5 text-xs leading-snug text-soft">Drag the frame to move it, or a corner to change the zoom.</p>
       </div>
       <Button onClick={removeSelection}>
         <Trash2 size={16} /> Delete zoom

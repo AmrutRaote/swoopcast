@@ -16,6 +16,9 @@ function view(): ReactNode {
   return <App />
 }
 
+// The browser's own menu offers Reload and Back, which mean nothing in an app. Text boxes keep theirs for pasting.
+window.addEventListener('contextmenu', (e) => (e.target as Element).closest('input') || e.preventDefault())
+
 const overlay = location.hash.length > 2
 if (overlay) document.body.style.background = 'transparent'
 createRoot(document.getElementById('root')!).render(<StrictMode>{view()}</StrictMode>)

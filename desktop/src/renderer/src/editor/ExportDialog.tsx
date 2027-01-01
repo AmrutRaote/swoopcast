@@ -30,7 +30,9 @@ export function ExportDialog({ project, events, onClose, onOpenSettings }: {
   onClose: () => void
   onOpenSettings: () => void
 }): ReactNode {
-  const { media, edit, title } = project
+  const { media, edit } = project
+  // Share servers refuse an empty or very long title.
+  const title = project.title.trim().slice(0, 200) || 'Recording'
   const duration = outputDuration(edit!.clips)
   const [format, setFormat] = useState<'mp4' | 'gif'>('mp4')
   const [short, setShort] = useState(1080)
@@ -119,7 +121,11 @@ export function ExportDialog({ project, events, onClose, onOpenSettings }: {
               { value: 'mp4', label: 'MP4 video' },
               { value: 'gif', label: 'GIF, no sound' }
             ]}
-            onChange={setFormat}
+            onChange={(next) => {
+              setFormat(next)
+              // The smallest GIF sizes don't exist for video.
+              if (next === 'mp4') setShort((s) => Math.max(s, 720))
+            }}
           />
           <Choices
             label="Size"

@@ -157,12 +157,14 @@ function FramePanel({ project, events }: { project: Project; events: InputLog })
   const rebuild = async (): Promise<void> => {
     setBusy(true)
     const auto = await generateZooms(project, events, useEditor.getState().project!.edit!.look.zoom.depth)
+    setBusy(false)
+    // Another recording may have been opened while this one was being looked through.
+    if (useEditor.getState().project?.id !== project.id) return
     useEditor.getState().change((edit) => {
       const kept = edit.zooms.filter((z) => z.origin === 'manual')
       const clear = auto.filter((a) => !kept.some((k) => a.start < k.end && k.start < a.end))
       return { ...edit, zooms: [...kept, ...clear].sort((a, b) => a.start - b.start) }
     })
-    setBusy(false)
   }
   return (
     <>

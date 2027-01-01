@@ -102,14 +102,20 @@ export async function completeUpload(id: string, parts: Array<{ partNumber: numb
   if (found.ready) return true
   const Bucket = env().S3_BUCKET
   const Key = fileKey(id)
-  await s3().send(
-    new CompleteMultipartUploadCommand({
-      Bucket,
-      Key,
-      UploadId: found.uploadId,
-      MultipartUpload: { Parts: parts.map((p) => ({ PartNumber: p.partNumber, ETag: p.etag })) }
+  await s3()
+    .send(
+      new CompleteMultipartUploadCommand({
+        Bucket,
+        Key,
+        UploadId: found.uploadId,
+        MultipartUpload: { Parts: parts.map((p) => ({ PartNumber: p.partNumber, ETag: p.etag })) }
+      })
+    )
+    .catch((error: { name?: string }) => {
+      // An earlier try may have joined the parts and died before saving the record.
+      // If it didn't, the file won't be there and the next line fails.
+      if (error.name !== 'NoSuchUpload') throw error
     })
-  )
   const head = await s3().send(new HeadObjectCommand({ Bucket, Key }))
   const { uploadId: _done, ...rest } = found
   await writeRecord(id, { ...rest, size: head.ContentLength ?? found.size, ready: true })

@@ -292,8 +292,34 @@ pub fn sound(path: PathBuf) -> Job<f64> {
 
 unsafe fn loopback(path: &Path, stop: &AtomicBool) -> Result<f64, Failure> {
     CoInitializeEx(None, COINIT_MULTITHREADED).ok()?;
+    let mut wav = Wav::create(path)?;
+    let start = ticks();
+    let mut heard = false;
+    while !stop.load(SeqCst) {
+        match listen(&mut wav, start, stop, &mut heard) {
+            Err(e) if !heard => return Err(e),
+            // Plugging in headphones moves the sound to another device. Pick it up again there.
+            Err(_) => sleep(Duration::from_millis(300)),
+            Ok(()) => {}
+        }
+    }
+    wav.pad_to(ticks() - start)?;
+    wav.finish()?;
+    Ok(epoch_of(start))
+}
+
+/// Records the current output device until told to stop, or until Windows switches to another one.
+unsafe fn listen(wav: &mut Wav, start: i64, stop: &AtomicBool, heard: &mut bool) -> Result<(), Failure> {
     let devices: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
-    let client: IAudioClient = devices.GetDefaultAudioEndpoint(eRender, eConsole)?.Activate(CLSCTX_ALL, None)?;
+    let current = || -> Result<(IMMDevice, String), Failure> {
+        let device = devices.GetDefaultAudioEndpoint(eRender, eConsole)?;
+        let id = device.GetId()?;
+        let name = id.to_string();
+        CoTaskMemFree(Some(id.0 as *const c_void));
+        Ok((device, name?))
+    };
+    let (device, id) = current()?;
+    let client: IAudioClient = device.Activate(CLSCTX_ALL, None)?;
     let format = WAVEFORMATEX {
         wFormatTag: WAVE_FORMAT_PCM as u16,
         nChannels: 2,
@@ -306,10 +332,10 @@ unsafe fn loopback(path: &Path, stop: &AtomicBool) -> Result<f64, Failure> {
     let flags = AUDCLNT_STREAMFLAGS_LOOPBACK | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
     client.Initialize(AUDCLNT_SHAREMODE_SHARED, flags, 2_000_000, 0, &format, None)?;
     let capture: IAudioCaptureClient = client.GetService()?;
-    let mut wav = Wav::create(path)?;
     client.Start()?;
-    let start = ticks();
+    *heard = true;
 
+    let mut checked = Instant::now();
     while !stop.load(SeqCst) {
         sleep(Duration::from_millis(10));
         while capture.GetNextPacketSize()? > 0 {
@@ -324,11 +350,14 @@ unsafe fn loopback(path: &Path, stop: &AtomicBool) -> Result<f64, Failure> {
             }
             capture.ReleaseBuffer(frames)?;
         }
+        if checked.elapsed() > Duration::from_secs(1) {
+            checked = Instant::now();
+            if current()?.1 != id {
+                break;
+            }
+        }
     }
-    client.Stop()?;
-    wav.pad_to(ticks() - start)?;
-    wav.finish()?;
-    Ok(epoch_of(start))
+    Ok(client.Stop()?)
 }
 
 // ponytail: WAV stops at 4 GB, about six hours. Split the file or encode it if anyone records longer.

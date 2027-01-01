@@ -10,8 +10,10 @@ function accelerator(e: KeyboardEvent): string | null {
   const code = e.code
   const key = /^Key[A-Z]$/.test(code) ? code.slice(3) : /^Digit\d$/.test(code) ? code.slice(5) : /^F\d{1,2}$/.test(code) ? code : null
   if (!key) return null
+  // Shift doesn't count, or typing a capital letter would stop the recording.
+  const enough = e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(key)
   const mods = [e.ctrlKey && 'Control', e.metaKey && 'Super', e.altKey && 'Alt', e.shiftKey && 'Shift'].filter(Boolean)
-  return mods.length || key.startsWith('F') ? [...mods, key].join('+') : null
+  return enough ? [...mods, key].join('+') : null
 }
 
 export function SettingsDialog({ onClose }: { onClose: () => void }): ReactNode {
@@ -32,7 +34,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }): ReactNode 
   if (!settings) return null
 
   const save = async (): Promise<void> => {
-    if (url && !/^https:\/\/|^http:\/\/localhost/.test(url)) {
+    if (url.trim() && !/^(https:\/\/|http:\/\/localhost(:\d+)?(\/|$))/.test(url.trim())) {
       return setMessage({ text: 'The server address has to start with https://', bad: true })
     }
     try {

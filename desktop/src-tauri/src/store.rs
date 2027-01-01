@@ -11,13 +11,20 @@ pub fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
-/// Files being written in pieces by the page: webcam, microphone and exports.
+/// Files being written in pieces by the page: webcam, microphone and exports. Each one is called
+/// `….part` until it's complete, so cancelling an export over an older video leaves that video alone.
 #[derive(Default)]
 pub struct Files(Mutex<HashMap<String, (PathBuf, Option<File>)>>);
 
+fn part(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(".part");
+    name.into()
+}
+
 impl Files {
     pub fn open(&self, key: &str, path: PathBuf) -> Res {
-        let file = File::create(&path).map_err(err)?;
+        let file = File::create(part(&path)).map_err(err)?;
         self.0.lock().unwrap().insert(key.into(), (path, Some(file)));
         Ok(())
     }
@@ -29,17 +36,21 @@ impl Files {
     pub fn path(&self, key: &str) -> Res<PathBuf> {
         self.0.lock().unwrap().get(key).map(|f| f.0.clone()).ok_or_else(|| "That file is no longer open.".into())
     }
-    pub fn close(&self, key: &str) {
-        if let Some(f) = self.0.lock().unwrap().get_mut(key) {
-            f.1 = None
-        }
+    pub fn close(&self, key: &str) -> Res {
+        let mut map = self.0.lock().unwrap();
+        let Some((path, file)) = map.get_mut(key) else { return Ok(()) };
+        if file.take().is_some() { fs::rename(part(path), path).map_err(err) } else { Ok(()) }
     }
     /// Cancelled exports leave nothing behind, and neither do uploaded share copies.
     pub fn discard(&self, key: &str) {
-        if let Some((path, file)) = self.0.lock().unwrap().remove(key) {
-            drop(file);
-            let _ = fs::remove_file(path);
+        if let Some((path, mut file)) = self.0.lock().unwrap().remove(key) {
+            let _ = fs::remove_file(if file.take().is_some() { part(&path) } else { path });
         }
+    }
+    /// Lets go of a file without deleting it. Every recording uses the same names for its webcam and
+    /// microphone, so what's left in here must never lead back to the files of the one before.
+    pub fn forget(&self, key: &str) {
+        self.0.lock().unwrap().remove(key);
     }
 }
 
@@ -47,12 +58,14 @@ pub struct Store {
     /// %APPDATA%\Swoopcast, where the Electron version kept everything, so old recordings still open.
     pub root: PathBuf,
     settings: Mutex<Value>,
+    /// One JSON file at a time, or two saves of the same project would share a temporary file.
+    writing: Mutex<()>,
 }
 
 impl Store {
     pub fn new(root: PathBuf) -> Self {
         let saved = fs::read(root.join("settings.json")).ok().and_then(|b| serde_json::from_slice(&b).ok());
-        Self { settings: Mutex::new(saved.filter(Value::is_object).unwrap_or(json!({}))), root }
+        Self { settings: Mutex::new(saved.filter(Value::is_object).unwrap_or(json!({}))), writing: Mutex::default(), root }
     }
 
     /// Ids and names come from the page and end up in paths, so nothing unchecked gets through.
@@ -69,6 +82,7 @@ impl Store {
     }
 
     pub fn save(&self, id: &str, name: &str, value: &Value) -> Res {
+        let _one = self.writing.lock().unwrap();
         write_json(&self.file(id, name)?, value)
     }
     pub fn load(&self, id: &str, name: &str) -> Res<Value> {
@@ -168,14 +182,22 @@ mod tests {
         files.open("x", path.clone()).unwrap();
         files.write("x", 5, b"world").unwrap();
         files.write("x", 0, b"hello").unwrap();
-        files.close("x");
+        assert!(!path.exists());
+        files.close("x").unwrap();
         assert!(files.write("x", 0, b"late").is_err());
         let part = |h| read_range(&path, h).unwrap();
         assert_eq!(part(None).body, b"helloworld");
         assert_eq!((part(Some("bytes=2-4")).body, part(Some("bytes=2-4")).range), (b"llo".to_vec(), "bytes 2-4/10".into()));
         assert_eq!(part(Some("bytes=7-")).body, b"rld");
         assert_eq!(part(Some("bytes=99-")).status, 416);
+
+        // Cancelling an export over an older file keeps the older one.
+        files.open("y", path.clone()).unwrap();
+        files.discard("y");
+        assert_eq!(fs::read(&path).unwrap(), b"helloworld");
+        // And a cancelled recording can't reach the files of the one before it.
+        files.forget("x");
         files.discard("x");
-        assert!(!path.exists());
+        assert!(path.exists());
     }
 }

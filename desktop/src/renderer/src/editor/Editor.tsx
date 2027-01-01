@@ -1,3 +1,4 @@
+import { getCurrentWindow } from '@tauri-apps/api/window'
 import { ArrowLeft, Pause, Play, Redo2, Scissors, Undo2, ZoomIn } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Compositor } from '@/engine/compositor'
@@ -193,13 +194,17 @@ function useAutosave(): void {
     }, SAVE_DELAY_MS)
     return () => clearTimeout(timer)
   }, [project])
-  // Leaving within the delay would otherwise drop the last edit.
-  useEffect(
-    () => () => {
-      if (pending.current) void window.swoop.saveProject(pending.current)
-    },
-    []
-  )
+  // Leaving, or closing the window, within the delay would otherwise drop the last edit.
+  useEffect(() => {
+    const flush = async (): Promise<void> => {
+      if (pending.current) await window.swoop.saveProject(pending.current).catch(() => undefined)
+    }
+    const off = getCurrentWindow().onCloseRequested(flush)
+    return () => {
+      void flush()
+      void off.then((stop) => stop())
+    }
+  }, [])
 }
 
 function useShortcuts(enabled: boolean): void {
@@ -207,6 +212,8 @@ function useShortcuts(enabled: boolean): void {
     if (!enabled) return
     const onKey = (e: KeyboardEvent): void => {
       const target = e.target as HTMLElement
+      // Settings can be open on top, and its buttons need their own Space and Delete.
+      if (target.closest('dialog')) return
       if (target.matches('input:not([type=range]):not([type=checkbox]), textarea')) return
       const store = useEditor.getState()
       const command = e.ctrlKey || e.metaKey

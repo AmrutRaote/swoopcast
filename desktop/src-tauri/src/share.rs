@@ -77,12 +77,16 @@ pub fn upload(file: &Path, mut meta: Value, server: &str, token: &str, progress:
             let mut data = Vec::new();
             source.seek(SeekFrom::Start(i as u64 * part)).map_err(err)?;
             (&mut source).take(part).read_to_end(&mut data).map_err(err)?;
-            let etag = retry(&progress, || {
-                let r = check(agent.put(*url).send(&data[..]), &format!("Uploading part {}", i + 1))?;
+            let sent_part = retry(&progress, || {
+                // Enough time for a part at 20 KB/s, or a slow connection would never finish one.
+                let limit = Duration::from_secs(60 + data.len() as u64 / 20_000);
+                let request = agent.put(*url).config().timeout_global(Some(limit)).build();
+                let r = check(request.send(&data[..]), &format!("Uploading part {}", i + 1))?;
                 let tag = r.headers().get("etag").and_then(|t| t.to_str().ok()).map(String::from);
                 tag.ok_or_else(|| Fail::Final("Storage didn’t return an ETag.".into()))
-            })?;
-            etags.lock().unwrap()[i] = etag;
+            });
+            // One part that can't be sent ends the upload, so the others needn't carry on.
+            etags.lock().unwrap()[i] = sent_part.inspect_err(|_| next.store(urls.len(), SeqCst))?;
             let done = sent.fetch_add(data.len() as u64, SeqCst) + data.len() as u64;
             progress(json!({"phase": "uploading", "fraction": done as f64 / size as f64}));
         }

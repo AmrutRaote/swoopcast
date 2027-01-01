@@ -13,7 +13,7 @@ export function App(): ReactNode {
       setError(null)
       setProjectId(id)
     })
-    const offState = window.swoop.onRecorderState((s) => s.phase === 'idle' && setError(s.error))
+    const offState = window.swoop.onRecorderState((s) => setError(s.error))
     return () => {
       offSaved()
       offState()

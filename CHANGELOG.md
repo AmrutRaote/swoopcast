@@ -11,6 +11,16 @@ Add a line under Unreleased with each change. The release script turns that sect
 - Uninstall the old version before installing this one
 - Windows only. Linux and macOS are no longer supported
 - The portable version is a single file with nothing to unzip
+- Fixed: cancelling a recording could delete the webcam or microphone file of the one before it
+- Fixed: cancelling an export over an older video deleted the older video
+- Fixed: computer sound was lost when headphones were plugged in or unplugged during a recording
+- Fixed: clicks landed in the wrong place if the window was resized during the countdown
+- Fixed: uploads for share links never finished on slow connections, or after a lost reply from storage
+- Fixed: closing the app right after an edit dropped the edit
+- Fixed: the stop shortcut could be set to a plain letter, so typing it stopped the recording
+- Fixed: an error that happened twice in a row was only shown once
+- Fixed: MP4 export was blocked after choosing a small GIF size
+- The app only runs Windows' own tools and libraries, never ones left beside it in Downloads
 
 ## 1.2.1 - 2027-01-01
 

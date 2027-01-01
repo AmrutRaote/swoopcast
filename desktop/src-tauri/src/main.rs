@@ -10,6 +10,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use std::io::Write;
 use std::os::windows::process::CommandExt;
+use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
@@ -139,6 +140,8 @@ fn overlay(app: &AppHandle, label: &str, route: &str) -> Res<WebviewWindow> {
         // Keeps it out of the recording while the person can still see it.
         .content_protected(true)
         .inner_size(320.0, 84.0)
+        // F5 would reload the page, and the webcam and microphone recording with it.
+        .browser_accelerator_keys(false)
         .build()
         .map_err(err)
 }
@@ -169,10 +172,13 @@ fn take(app: &AppHandle, config: &Config, id: &str, rx: &Receiver<Msg>) -> Res {
     std::fs::create_dir_all(&dir).map_err(err)?;
     let _backstage = Backstage::enter(app)?;
     let handle = win::handle(&config.source.id);
-    if config.source.kind == "window" {
-        win::bring_up(win::hwnd(handle));
-    }
-    let region = Region::locate(&config.source.kind, handle).ok_or("That window couldn’t be opened. It may have been closed. Look again and pick another one.")?;
+    let locate = || {
+        if config.source.kind == "window" {
+            win::bring_up(win::hwnd(handle));
+        }
+        Region::locate(&config.source.kind, handle).ok_or("That window couldn’t be opened. It may have been closed. Look again and pick another one.")
+    };
+    locate()?;
 
     // The bar opens the microphone and webcam, before the countdown, so a
     // refused permission shows up now and not after the take.
@@ -209,7 +215,8 @@ fn take(app: &AppHandle, config: &Config, id: &str, rx: &Receiver<Msg>) -> Res {
 
     let shortcut = state.store.settings()["stopShortcut"].as_str().unwrap_or(SHORTCUT).to_string();
     let (stopper, hud_handle) = (app.clone(), hud.hwnd().map_err(err)?.0 as isize);
-    let input = record::input(region, hud_handle, !config.plain, config.capture_typed_text, shortcut, move || stopper.state::<App>().send(Msg::Stop(true)));
+    // Again, because the window may have been moved, resized or minimised during the countdown.
+    let input = record::input(locate()?, hud_handle, !config.plain, config.capture_typed_text, shortcut, move || stopper.state::<App>().send(Msg::Stop(true)));
     let (video, picture) = record::video(&config.source.kind, handle, config.fps.clamp(10, 120), config.plain, dir.join("screen.mp4"))?;
     let sound = config.system_audio.then(|| record::sound(dir.join("system.wav")));
     for (key, file, wanted) in [("camera", "camera.mkv", &config.camera_device_id), ("mic", "mic.webm", &config.mic_device_id)] {
@@ -234,7 +241,8 @@ fn take(app: &AppHandle, config: &Config, id: &str, rx: &Receiver<Msg>) -> Res {
     let ended = now_ms();
     set_state(app, "finishing", None, None);
     let _ = hud.emit("hud:command", "finish");
-    let log = input.finish()?;
+    // Losing the clicks is no reason to lose the video.
+    let log = input.finish().unwrap_or_default();
     video.finish()?;
     let sound = sound.and_then(|s| s.finish().inspect_err(|e| eprintln!("recorded without computer sound: {e}")).ok());
     let tracks = match wait(rx, "The webcam and microphone didn’t finish saving.", |m| if let Msg::Tracks(t) = m { Some(Ok(t)) } else { None }) {
@@ -242,10 +250,6 @@ fn take(app: &AppHandle, config: &Config, id: &str, rx: &Receiver<Msg>) -> Res {
         // Without them there's still a screen recording worth keeping.
         tracks => tracks.unwrap_or_default(),
     };
-    for key in ["camera", "mic"] {
-        state.files.close(key);
-    }
-
     let duration = (ended - picture.start) / 1000.0;
     let mut media = json!({"screen": {
         "file": "screen.mp4", "width": picture.width, "height": picture.height, "fps": config.fps,
@@ -257,6 +261,7 @@ fn take(app: &AppHandle, config: &Config, id: &str, rx: &Receiver<Msg>) -> Res {
     for t in tracks.as_array().into_iter().flatten() {
         let (Some(name), Some(start)) = (t["track"].as_str(), t["startEpoch"].as_f64()) else { continue };
         let file = if name == "camera" { "camera.mkv" } else { "mic.webm" };
+        state.files.close(name)?;
         media[name] = json!({"file": file, "offset": (start - picture.start) / 1000.0, "width": t["width"], "height": t["height"]});
     }
     state.store.save(id, "events.json", &serde_json::to_value(log.align(picture.start, duration, via_shortcut)).map_err(err)?)?;
@@ -283,15 +288,13 @@ fn start_recording(app: AppHandle, state: S, config: Value) -> Res {
         let state = app.state::<App>();
         let id = state.id();
         let result = take(&app, &parsed, &id, &rx);
+        for key in ["camera", "mic"] {
+            state.files.forget(key);
+        }
         *state.take.lock().unwrap() = None;
         match &result {
             Ok(()) => drop(app.emit("recorder:saved", &id)),
-            Err(_) => {
-                for key in ["camera", "mic"] {
-                    state.files.discard(key);
-                }
-                let _ = state.store.dir(&id).map(std::fs::remove_dir_all);
-            }
+            Err(_) => drop(state.store.dir(&id).map(std::fs::remove_dir_all)),
         }
         set_state(&app, "idle", None, result.err().filter(|e| !e.is_empty()));
     });
@@ -390,17 +393,21 @@ fn begin_share_export(state: S) -> Res<Value> {
     Ok(json!({"id": id, "path": path}))
 }
 #[tauri::command(async)]
-fn finish_export(state: S, id: String) {
+fn finish_export(state: S, id: String) -> Res {
     state.files.close(&id)
 }
 #[tauri::command(async)]
 fn abort_export(state: S, id: String) {
     state.files.discard(&id)
 }
+/// By full path, or a file of the same name beside the portable app would be run instead.
+fn windows_tool(name: &str) -> PathBuf {
+    PathBuf::from(std::env::var_os("SystemRoot").unwrap_or("C:\\Windows".into())).join(name)
+}
 #[tauri::command(async)]
 fn reveal_export(state: S, id: String) -> Res {
     let path = state.files.path(&id)?;
-    Command::new("explorer.exe").raw_arg(format!("/select,\"{}\"", path.display())).spawn().map(|_| ()).map_err(err)
+    Command::new(windows_tool("explorer.exe")).raw_arg(format!("/select,\"{}\"", path.display())).spawn().map(|_| ()).map_err(err)
 }
 #[tauri::command(async)]
 fn share_export(app: AppHandle, state: S, id: String, project: String, meta: Value) -> Res<String> {
@@ -449,7 +456,7 @@ fn update_settings(app: AppHandle, state: S, mut patch: Value) -> Res {
 #[tauri::command(async)]
 fn copy_text(text: String) -> Res {
     const NO_WINDOW: u32 = 0x0800_0000;
-    let mut clip = Command::new("clip.exe").stdin(Stdio::piped()).creation_flags(NO_WINDOW).spawn().map_err(err)?;
+    let mut clip = Command::new(windows_tool("System32\\clip.exe")).stdin(Stdio::piped()).creation_flags(NO_WINDOW).spawn().map_err(err)?;
     clip.stdin.take().unwrap().write_all(text.as_bytes()).map_err(err)?;
     clip.wait().map(|_| ()).map_err(err)
 }
@@ -555,6 +562,7 @@ fn main() {
                 .min_inner_size(420.0, 560.0)
                 .center()
                 .prevent_overflow()
+                .browser_accelerator_keys(false)
                 .visible(false)
                 // Shown once it has something to show, so there's no white flash.
                 .on_page_load(|w, e| {

@@ -35,6 +35,15 @@ jobs:
       - run: npm run dist -- -- --locked
         working-directory: desktop
 
+      # Catches a build that can't start at all, before anyone can download it.
+      - name: Start it once
+        shell: pwsh
+        run: |
+          $app = Start-Process desktop/src-tauri/target/release/swoopcast.exe -PassThru
+          Start-Sleep 10
+          if ($app.HasExited) { throw "It closed by itself with code $($app.ExitCode)" }
+          $app.Kill()
+
       - name: Publish
         run: |
           cp desktop/src-tauri/target/release/bundle/nsis/*-setup.exe "Swoopcast-${TAG#v}-setup.exe"

@@ -6,6 +6,8 @@ Add a line under Unreleased with each change. The release script turns that sect
 
 ## Unreleased
 
+## 2.0.0 - 2027-01-01
+
 - Rewritten in Rust. The installer is about 2 MB instead of 150 MB, and the app about 5 MB instead of 500 MB
 - Recordings and settings from earlier versions carry over, except the share link token, which has to be entered once more
 - Uninstall the old version before installing this one

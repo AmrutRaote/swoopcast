@@ -1,0 +1,46 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      # First, because it also checks that the tag matches the version being built.
+      - name: Read release notes
+        run: node scripts/release.mjs notes "$TAG" > "$RUNNER_TEMP/notes.md"
+
+      - run: npm ci
+        working-directory: desktop
+      # The install only warns if this download fails. A release without it would
+      # quietly lose the custom cursor, so here it has to be present.
+      - name: Check the capture engine
+        run: test -f desktop/vendor/win32-x64/ffmpeg.exe
+      - run: npm test
+        working-directory: desktop
+      - run: npm run dist:win -- --publish never
+        working-directory: desktop
+
+      - name: Publish
+        run: >
+          gh release create "$TAG"
+          desktop/release/*-setup.exe desktop/release/*-portable.zip
+          --verify-tag --title "Swoopcast ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"

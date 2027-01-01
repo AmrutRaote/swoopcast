@@ -1,0 +1,18 @@
+import { StrictMode, type ReactNode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { App } from './App'
+import { Countdown } from './hud/Countdown'
+import { Hud } from './hud/Hud'
+import './styles.css'
+
+// One bundle, three kinds of window. The main process picks which with the hash.
+function view(): ReactNode {
+  const [, name, arg] = location.hash.slice(1).split('/')
+  if (name === 'hud') return <Hud />
+  if (name === 'countdown') return <Countdown from={Number(arg)} />
+  return <App />
+}
+
+const overlay = location.hash.length > 2
+if (overlay) document.body.style.background = 'transparent'
+createRoot(document.getElementById('root')!).render(<StrictMode>{view()}</StrictMode>)

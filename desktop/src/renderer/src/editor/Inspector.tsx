@@ -266,8 +266,7 @@ function CursorPanel({ look, baked }: { look: Look; baked: boolean }): ReactNode
   if (baked) {
     return (
       <p className="leading-relaxed text-soft sm:col-span-2 lg:col-span-1">
-        This recording was made with the system cursor in the picture, so it can’t be restyled. Zooms, click effects and key cards
-        all still work.
+        This recording has the ordinary cursor in the picture, so it can’t be restyled. Zooms and backgrounds still work.
       </p>
     )
   }

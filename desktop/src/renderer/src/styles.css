@@ -14,12 +14,44 @@
   --color-ink: #1c2a42;
   --color-soft: #566579;
   --color-stage: #1a2436;
+  --color-field: #ffffff;
+  --color-off: #a9b6c2;
+  --color-press: #2a3c5c;
+  --color-alert: #b32029;
   --color-tape: #f4b540;
   --color-tape-deep: #c98a17;
   --color-lens: #2f6bff;
   --color-lens-deep: #1c4fd0;
   --color-rec: #d92f3a;
   --color-rec-deep: #b32029;
+
+  /* The same in both themes, for things that sit on footage or float over other apps. */
+  --color-night: #1c2a42;
+  --color-snow: #f9fbfc;
+}
+
+/*
+ * Electron sets this from the person's choice, so there's no class to add and
+ * no flash of the wrong theme. Ink and paper swap ends; amber, blue and red keep
+ * their meaning and only shift enough to stay readable.
+ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-bench: #151c28;
+    --color-paper: #1f2838;
+    --color-rule: #37445a;
+    --color-ink: #e9eef5;
+    --color-soft: #9dabbe;
+    --color-stage: #0c121c;
+    --color-field: #151c28;
+    --color-off: #4c5a70;
+    --color-press: #ffffff;
+    --color-alert: #ff9a9a;
+    --color-lens: #5b8cff;
+    --color-lens-deep: #a8c3ff;
+    --color-rec: #dc3a44;
+  }
 }
 
 @layer base {
@@ -58,7 +90,7 @@
   ::-webkit-scrollbar-thumb {
     border: 3px solid transparent;
     border-radius: 5px;
-    background: #9aa8b6 content-box;
+    background: color-mix(in srgb, var(--color-soft) 65%, transparent) content-box;
   }
   @media (prefers-reduced-motion: reduce) {
     * {

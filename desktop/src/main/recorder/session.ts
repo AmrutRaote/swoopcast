@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import type { BrowserWindow } from 'electron'
 import type { HudSession } from '@shared/ipc'
 import type {
+  InputLog,
   Platform,
   Project,
   ProjectMedia,
@@ -27,6 +28,8 @@ const FILES: Record<TrackName, string> = {
   mic: 'mic.webm',
   system: 'system.webm'
 }
+
+const NO_INPUT: InputLog = { moves: [], buttons: [], wheel: [], keys: [], typing: [] }
 
 const HUD_TIMEOUT_MS = 30_000
 
@@ -116,12 +119,14 @@ export class RecordingSession extends EventEmitter<{
 
   private async beginCapture(): Promise<void> {
     const region = this.region!
-    this.input = new InputRecorder({
-      region,
-      captureTypedText: this.config.captureTypedText,
-      ownWindows: () => this.hudRect()
-    })
-    this.input.start()
+    if (!this.config.plain) {
+      this.input = new InputRecorder({
+        region,
+        captureTypedText: this.config.captureTypedText,
+        ownWindows: () => this.hudRect()
+      })
+      this.input.start()
+    }
 
     if (!this.recordScreenInHud) {
       try {
@@ -214,7 +219,7 @@ export class RecordingSession extends EventEmitter<{
         height: video.height,
         fps: this.config.fps,
         duration: video.duration,
-        cursorBaked: this.capture === null
+        cursorBaked: this.capture === null || this.config.plain
       }
     }
     const camera = byName.get('camera')
@@ -233,10 +238,11 @@ export class RecordingSession extends EventEmitter<{
       title: titleFor(this.config, createdAt),
       createdAt,
       platform: process.platform as Platform,
+      plain: this.config.plain,
       media,
       edit: null
     }
-    await writeEvents(this.id, this.input!.collect(screenEpoch, video.duration, viaShortcut))
+    await writeEvents(this.id, this.input?.collect(screenEpoch, video.duration, viaShortcut) ?? NO_INPUT)
     await writeProject(project)
   }
 

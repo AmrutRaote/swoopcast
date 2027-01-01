@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import {
-  app, BrowserWindow, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeImage,
+  app, BrowserWindow, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme,
   session, shell, systemPreferences, Tray
 } from 'electron'
 import type { Project, RecordedTrack, RecorderState, RecordingConfig, Settings, TrackName } from '@shared/types'
@@ -119,7 +119,7 @@ function wireIpc(): void {
     ipcMain.handle(channel, (_event, ...args) => fn(...(args as A)))
   }
 
-  handle('sources:list', () => listSources(['Swoopcast', 'Swoopcast recording bar']))
+  handle('sources:list', listSources)
   handle('permissions:report', permissionReport)
   handle('permissions:open', (which: 'screen' | 'input') => {
     if (process.platform !== 'darwin') return
@@ -191,6 +191,8 @@ function wireIpc(): void {
       globalShortcut.unregister(patch.stopShortcut)
       if (!ok) throw new Error('That shortcut is already used by another app.')
     }
+    // Setting it here also themes the title bar, menus and dropdowns, and tells every page.
+    if (patch.theme) nativeTheme.themeSource = patch.theme
     return updateSettings(patch)
   })
   handle('system:copy', (text: string) => clipboard.writeText(text))
@@ -210,6 +212,7 @@ app.on('activate', () => {
 void app.whenReady().then(async () => {
   Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }]) : null)
   await loadSettings()
+  nativeTheme.themeSource = currentSettings().theme
   serveSchemes(join(import.meta.dirname, '../renderer'))
   guardPermissions()
   wireIpc()

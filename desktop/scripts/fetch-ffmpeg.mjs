@@ -45,8 +45,10 @@ try {
   const zip = join(work, 'ffmpeg.zip')
   await pipeline(Readable.fromWeb(response.body), createWriteStream(zip))
 
-  // Windows 10 and later ship bsdtar, which reads zip files.
-  const unpack = process.platform === 'win32' ? ['tar', ['-xf', zip, '-C', work]] : ['unzip', ['-q', zip, '-d', work]]
+  // Windows 10 and later ship bsdtar, which reads zip files. It needs the full
+  // path: inside Git Bash, plain `tar` is GNU tar, which can't.
+  const bsdtar = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
+  const unpack = process.platform === 'win32' ? [bsdtar, ['-xf', zip, '-C', work]] : ['unzip', ['-q', zip, '-d', work]]
   const result = spawnSync(unpack[0], unpack[1], { stdio: 'inherit' })
   if (result.status !== 0) throw new Error('The download couldn’t be unpacked')
 

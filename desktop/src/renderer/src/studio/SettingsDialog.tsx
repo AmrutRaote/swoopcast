@@ -47,7 +47,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }): ReactNode 
     }
   }
 
-  const field = 'h-10 w-full rounded-md border border-rule bg-white px-3 select-text'
+  const field = 'h-10 w-full rounded-md border border-rule bg-field px-3 select-text'
   return (
     <Dialog title="Settings" onClose={onClose}>
       <div className="grid gap-6">
@@ -95,7 +95,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }): ReactNode 
           </div>
         )}
 
-        {message && <p role="status" className={`rounded px-3 py-2 ${message.bad ? 'bg-rec/10 text-rec-deep' : 'bg-lens/10'}`}>{message.text}</p>}
+        {message && <p role="status" className={`rounded px-3 py-2 ${message.bad ? 'bg-rec/10 text-alert' : 'bg-lens/10'}`}>{message.text}</p>}
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>Cancel</Button>
           <Button tone="solid" onClick={save}>Save settings</Button>

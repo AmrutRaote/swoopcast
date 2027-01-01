@@ -8,7 +8,7 @@ export function Countdown({ from }: { from: number }): ReactNode {
   }, [])
   return (
     <div className="grid h-full place-items-center">
-      <div className="grid size-56 place-items-center rounded-full bg-ink/85 text-paper">
+      <div className="grid size-56 place-items-center rounded-full bg-night/85 text-snow">
         <span key={left} className="animate-[count_1s_ease-out_both] text-[8rem] leading-none font-bold tabular-nums">{left}</span>
       </div>
     </div>

@@ -63,6 +63,8 @@ Recordings are stored in `%APPDATA%\Swoopcast\projects` on Windows. Nothing leav
 
 Shortcuts such as Ctrl+K are always recorded. Ordinary typing is stored as timing only, never as text, unless you turn on **Record what I type** first. With that on, every letter is saved, passwords included, so turn it off again afterwards.
 
+**Normal recording** doesn't listen to the mouse or keyboard at all. It records the screen with its ordinary cursor, and opens in the editor with no zooms, background or effects.
+
 ## Platform support
 
 | | Zoom on clicks in any app | Custom cursor | Computer sound |

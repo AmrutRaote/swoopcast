@@ -150,7 +150,7 @@ export function ExportDialog({ project, events, onClose, onOpenSettings }: {
             {size.width} × {size.height} at {rate} frames per second{!gif && `, up to ${fileSize(estimate)}`}
           </p>
           {blocked && (
-            <p role="alert" className="rounded bg-rec/10 px-3 py-2 text-rec-deep">
+            <p role="alert" className="rounded bg-rec/10 px-3 py-2 text-alert">
               This computer can’t encode video at that size. Choose a smaller one.
             </p>
           )}

@@ -4,6 +4,7 @@ import { Compositor } from '@/engine/compositor'
 import { locate, newId, outputDuration } from '@/engine/timeline'
 import { mediaUrl, readableError, timecode } from '@/lib/format'
 import { Button, IconButton } from '@/ui/controls'
+import { ThemeToggle } from '@/ui/ThemeToggle'
 import { ExportDialog } from './ExportDialog'
 import { Inspector, useBackgroundImage } from './Inspector'
 import { firstEdit, makeThumbnail } from './prepare'
@@ -109,10 +110,11 @@ export function Editor({ projectId, onExit, onOpenSettings }: {
           aria-label="Title"
           value={project.title}
           onChange={(e) => useEditor.getState().rename(e.target.value)}
-          className="h-9 min-w-0 flex-1 rounded border border-transparent bg-transparent px-2 font-semibold hover:border-rule focus:border-rule focus:bg-white md:max-w-md"
+          className="h-9 min-w-0 flex-1 rounded border border-transparent bg-transparent px-2 font-semibold hover:border-rule focus:border-rule focus:bg-field md:max-w-md"
         />
         <div className="ml-auto flex items-center">
           <History />
+          <ThemeToggle />
           <Button tone="solid" className="ml-1 sm:ml-3" onClick={() => setExporting(true)}>Export</Button>
         </div>
       </header>
@@ -157,7 +159,7 @@ function Transport(): ReactNode {
   }
   return (
     <div className="flex flex-wrap items-center gap-x-1 gap-y-1 border-t border-rule bg-paper px-3 py-1.5 sm:gap-x-2">
-      <IconButton label={playing ? 'Pause (Space)' : 'Play (Space)'} className="bg-ink text-paper hover:bg-[#2a3c5c]" onClick={toggle}>
+      <IconButton label={playing ? 'Pause (Space)' : 'Play (Space)'} className="bg-ink text-paper hover:bg-press" onClick={toggle}>
         {playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
       </IconButton>
       <p className="w-32 pl-1 tabular-nums">

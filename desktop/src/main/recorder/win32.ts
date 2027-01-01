@@ -31,6 +31,7 @@ const PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 const MONITOR_DEFAULTTONEAREST = 2
 
 let cached: User32 | null | undefined
+let failure: string | null = null
 
 function load(): User32 | null {
   if (process.platform !== 'win32') return null
@@ -138,8 +139,15 @@ function load(): User32 | null {
     }
   } catch (error) {
     console.warn('[win32] native calls unavailable, falling back:', error)
+    failure = error instanceof Error ? error.message.split('\n')[0]! : String(error)
     return null
   }
+}
+
+/** Why `user32` is null on a Windows machine, in words worth showing. */
+export function user32Failure(): string | null {
+  user32()
+  return failure
 }
 
 export function user32(): User32 | null {

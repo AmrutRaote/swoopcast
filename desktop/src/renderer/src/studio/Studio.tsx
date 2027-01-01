@@ -5,6 +5,7 @@ import type { CaptureSource, PermissionReport, ProjectSummary, RecordingConfig }
 import { fileSize, mediaUrl, readableError, timecode } from '@/lib/format'
 import { Button, Choices, IconButton, Toggle } from '@/ui/controls'
 import { Dialog } from '@/ui/Dialog'
+import { ThemeToggle } from '@/ui/ThemeToggle'
 
 type Setup = Omit<RecordingConfig, 'source'>
 
@@ -55,6 +56,7 @@ export function Studio({ error, onOpen, onOpenSettings }: {
         micDeviceId: present(setup.micDeviceId),
         cameraDeviceId: present(setup.cameraDeviceId),
         systemAudio: setup.systemAudio && permissions?.platform !== 'linux',
+        captureTypedText: setup.captureTypedText && !setup.plain,
         source: { id, kind, name, displayId }
       })
     } catch (e) {
@@ -68,7 +70,10 @@ export function Studio({ error, onOpen, onOpenSettings }: {
     <div className="h-full overflow-y-auto">
       <header className="flex items-center justify-between px-4 pt-4 sm:px-6 lg:px-10 2xl:px-16">
         <h1 className="text-xl font-bold tracking-tight">Swoopcast</h1>
-        <IconButton label="Settings" onClick={onOpenSettings}><Settings2 size={19} /></IconButton>
+        <div className="flex">
+          <ThemeToggle />
+          <IconButton label="Settings" onClick={onOpenSettings}><Settings2 size={19} /></IconButton>
+        </div>
       </header>
 
       <div className="grid gap-x-10 gap-y-8 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:px-10 xl:grid-cols-[minmax(0,1fr)_23rem] 2xl:gap-x-16 2xl:px-16">
@@ -81,12 +86,15 @@ export function Studio({ error, onOpen, onOpenSettings }: {
         </section>
 
         <section aria-label="Recording options" className="grid content-start gap-5 lg:pt-12">
+          <Toggle label="Normal recording" hint="Just the screen, like any other recorder. No zooms, effects or background."
+            checked={setup.plain} onChange={(plain) => setSetup((s) => ({ ...s, plain }))} />
           <DevicePicker setup={setup} onChange={(patch) => setSetup((s) => ({ ...s, ...patch }))} />
           <Toggle label="Record computer sound" checked={setup.systemAudio} disabled={permissions?.platform === 'linux'}
             hint={permissions?.platform === 'linux' ? 'Not available on Linux' : undefined}
             onChange={(systemAudio) => setSetup((s) => ({ ...s, systemAudio }))} />
-          <Toggle label="Record what I type" hint="Saves every letter, passwords included. Shortcuts are recorded either way."
-            checked={setup.captureTypedText} onChange={(captureTypedText) => setSetup((s) => ({ ...s, captureTypedText }))} />
+          <Toggle label="Record what I type" disabled={setup.plain}
+            hint={setup.plain ? 'Keys and clicks aren’t recorded in a normal recording.' : 'Saves every letter, passwords included. Shortcuts are recorded either way.'}
+            checked={setup.captureTypedText && !setup.plain} onChange={(captureTypedText) => setSetup((s) => ({ ...s, captureTypedText }))} />
           <div className="grid grid-cols-2 gap-4">
             <Choices label="Countdown" value={setup.countdown} options={[{ value: 0, label: 'Off' }, { value: 3, label: '3 s' }, { value: 5, label: '5 s' }]}
               onChange={(countdown) => setSetup((s) => ({ ...s, countdown: countdown as Setup['countdown'] }))} />
@@ -95,7 +103,7 @@ export function Studio({ error, onOpen, onOpenSettings }: {
           </div>
 
           <Notices report={permissions} />
-          {problem && <p role="alert" className="rounded bg-rec/10 px-3 py-2 leading-snug text-rec-deep">{problem}</p>}
+          {problem && <p role="alert" className="rounded bg-rec/10 px-3 py-2 leading-snug text-alert">{problem}</p>}
 
           <div>
             <Button tone="record" className="h-12 w-full text-base" disabled={!source || starting} onClick={record}>
@@ -123,7 +131,7 @@ function SourceGrid({ sources, chosen, onChoose }: { sources: CaptureSource[] | 
         return (
           <button key={s.id} type="button" role="radio" aria-checked={active} onClick={() => onChoose(s.id)}
             className={`overflow-hidden rounded-md bg-paper text-left transition-shadow ${active ? 'ring-3 ring-ink' : 'ring-1 ring-rule hover:ring-soft'}`}>
-            <span className="grid aspect-16/10 place-items-center bg-stage text-paper">
+            <span className="grid aspect-16/10 place-items-center bg-stage text-snow">
               {s.thumbnail ? (
                 <img src={s.thumbnail} alt="" className="max-h-full max-w-full" />
               ) : (
@@ -215,7 +223,7 @@ function Library({ onOpen }: { onOpen: (id: string) => void }): ReactNode {
             <button type="button" onClick={() => onOpen(p.id)} className="relative block aspect-16/10 w-full overflow-hidden rounded-md bg-stage">
               {p.hasThumbnail && <img src={mediaUrl(p.id, 'thumbnail.jpg')} alt="" className="size-full object-cover" />}
               <span className="sr-only">Open {p.title}</span>
-              <span className="absolute right-2 bottom-2 rounded-sm bg-ink/85 px-1.5 text-xs leading-5 text-paper tabular-nums">{timecode(p.duration)}</span>
+              <span className="absolute right-2 bottom-2 rounded-sm bg-night/85 px-1.5 text-xs leading-5 text-snow tabular-nums">{timecode(p.duration)}</span>
             </button>
             <div className="mt-2 flex items-start gap-1">
               <div className="min-w-0 flex-1">

@@ -60,7 +60,7 @@ export function Hud(): ReactNode {
   const finishing = state?.phase === 'finishing'
   return (
     <div className="flex h-full items-center p-1.5 [-webkit-app-region:drag]">
-      <div className="flex h-16 w-full items-center gap-3 rounded-lg bg-ink px-3 text-paper shadow-lg">
+      <div className="flex h-16 w-full items-center gap-3 rounded-lg bg-night px-3 text-snow shadow-lg">
         {camera && <video ref={(el) => void (el && (el.srcObject = camera))} autoPlay muted playsInline className="size-11 -scale-x-100 rounded-full object-cover" />}
         <span className={`size-2.5 rounded-full ${finishing ? 'bg-tape' : 'bg-rec'}`} aria-hidden />
         <span className="flex-1 text-lg font-semibold tabular-nums">{finishing ? 'Saving…' : timecode(elapsed)}</span>

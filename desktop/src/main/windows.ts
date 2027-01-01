@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { BrowserWindow, screen, shell } from 'electron'
+import { app, BrowserWindow, nativeTheme, screen, shell } from 'electron'
 import { displayFor } from './recorder/geometry'
 
 const preload = join(import.meta.dirname, '../preload/index.cjs')
@@ -26,6 +26,9 @@ function lockNavigation(win: BrowserWindow): void {
   win.webContents.on('will-navigate', (event) => event.preventDefault())
 }
 
+/** Matches the page, so there's no flash of the wrong colour while it loads or resizes. */
+const benchColour = (): string => (nativeTheme.shouldUseDarkColors ? '#151c28' : '#e6eaee')
+
 export function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1360,
@@ -33,13 +36,18 @@ export function createMainWindow(): BrowserWindow {
     minWidth: 420,
     minHeight: 560,
     show: false,
-    title: 'Swoopcast',
-    backgroundColor: '#e6eaee',
+    title: `Swoopcast ${app.getVersion()}`,
+    backgroundColor: benchColour(),
     autoHideMenuBar: true,
     webPreferences
   })
   lockNavigation(win)
   win.once('ready-to-show', () => win.show())
+  // The page would otherwise rename the window to its own title and drop the version.
+  win.on('page-title-updated', (event) => event.preventDefault())
+  const repaint = (): void => win.setBackgroundColor(benchColour())
+  nativeTheme.on('updated', repaint)
+  win.on('closed', () => nativeTheme.off('updated', repaint))
   load(win, '/')
   return win
 }

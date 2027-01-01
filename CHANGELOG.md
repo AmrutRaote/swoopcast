@@ -6,6 +6,13 @@ Add a line under Unreleased with each change. The release script turns that sect
 
 ## Unreleased
 
+- Normal recording: just the screen with its ordinary cursor, and no clicks or keys recorded
+- Dark and light mode, with a button at the top right. Follows the system until you choose
+- The title bar shows the version that's running
+- A message explains it if Windows won't let minimised windows be listed
+- Screens are always listed first when choosing what to record
+- Fixed the capture engine download failing when installing from Git Bash, which also broke the release build on GitHub
+
 ## 1.1.0 - 2027-01-01
 
 - Minimised windows now show up under "What do you want to record?" on Windows, and reopen by themselves when recording starts

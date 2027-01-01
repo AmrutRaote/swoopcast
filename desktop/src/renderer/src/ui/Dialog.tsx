@@ -30,7 +30,7 @@ export function Dialog({
       onMouseDown={(e) => {
         if (e.target === ref.current && !locked) onClose()
       }}
-      className="m-auto max-h-[92dvh] w-[min(34rem,calc(100vw-1.5rem))] overflow-hidden rounded-lg bg-paper text-ink shadow-2xl backdrop:bg-ink/45"
+      className="m-auto max-h-[92dvh] w-[min(34rem,calc(100vw-1.5rem))] overflow-hidden rounded-lg bg-paper text-ink shadow-2xl backdrop:bg-night/55"
     >
       <div className="flex max-h-[92dvh] flex-col">
         <header className="flex items-center justify-between border-b border-rule py-2 pr-2 pl-4 sm:pl-6">

@@ -28,6 +28,8 @@ export interface RecordingConfig {
   micDeviceId: string | null
   cameraDeviceId: string | null
   systemAudio: boolean
+  /** Just the screen with the ordinary cursor. Input isn't listened to at all, so there's nothing to zoom on. */
+  plain: boolean
   /** Off by default: with it off, plain typing is stored as timing only, never as text. */
   captureTypedText: boolean
 }
@@ -191,6 +193,8 @@ export interface Project {
   title: string
   createdAt: number
   platform: Platform
+  /** Missing in projects made before 1.2. */
+  plain?: boolean
   media: ProjectMedia
   /** Null until the editor has worked out the first set of automatic zooms. */
   edit: EditState | null
@@ -209,7 +213,10 @@ export interface ProjectSummary {
 
 // ----------------------------------------------------------------- settings
 
+export type Theme = 'system' | 'light' | 'dark'
+
 export interface Settings {
+  theme: Theme
   stopShortcut: string
   shareServerUrl: string
   /** The token itself never reaches the renderer. */

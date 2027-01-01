@@ -86,10 +86,11 @@ function encoder(bin: string): Promise<{ name: string; args: string[] }> {
 export function inputCandidates(config: RecordingConfig, region: Rect): string[][] {
   const { source, fps } = config
   const handle = nativeHandle(source.id)
+  const cursor = config.plain ? 1 : 0
 
   if (process.platform === 'linux') {
     const display = process.env.DISPLAY ?? ':0'
-    const grab = ['-f', 'x11grab', '-draw_mouse', '0', '-framerate', String(fps)]
+    const grab = ['-f', 'x11grab', '-draw_mouse', String(cursor), '-framerate', String(fps)]
     return source.kind === 'window'
       ? [[...grab, '-window_id', handle, '-i', display]]
       : [[...grab, '-video_size', `${region.width}x${region.height}`, '-i', `${display}+${region.x},${region.y}`]]
@@ -97,7 +98,7 @@ export function inputCandidates(config: RecordingConfig, region: Rect): string[]
 
   const graph = (filter: string): string[] => ['-f', 'lavfi', '-i', `${filter},hwdownload,format=bgra`]
   const wgc = (target: string): string[] =>
-    graph(`gfxcapture=${target}:capture_cursor=0:capture_border=1:display_border=0:resize_mode=scale_aspect:max_framerate=${fps}`)
+    graph(`gfxcapture=${target}:capture_cursor=${cursor}:capture_border=1:display_border=0:resize_mode=scale_aspect:max_framerate=${fps}`)
 
   if (source.kind === 'window') return [wgc(`hwnd=${handle}`)]
 
@@ -109,7 +110,7 @@ export function inputCandidates(config: RecordingConfig, region: Rect): string[]
   // wrong screen is worse than falling back.
   if (single) {
     candidates.push(wgc('monitor_idx=0'))
-    candidates.push(graph(`ddagrab=output_idx=0:draw_mouse=0:framerate=${fps}`))
+    candidates.push(graph(`ddagrab=output_idx=0:draw_mouse=${cursor}:framerate=${fps}`))
   }
   return candidates
 }

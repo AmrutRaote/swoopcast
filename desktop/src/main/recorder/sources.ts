@@ -1,26 +1,31 @@
-import { app, desktopCapturer, systemPreferences } from 'electron'
+import { app, BrowserWindow, desktopCapturer, systemPreferences } from 'electron'
 import type { CaptureSource, PermissionReport, Platform } from '@shared/types'
 import { supportsCleanCapture } from './ffmpeg'
 import { nativeHandle } from './geometry'
-import { user32 } from './win32'
+import { user32, user32Failure } from './win32'
 
 const ICON_SIZE = 32
 
-export async function listSources(ownTitles: string[]): Promise<CaptureSource[]> {
-  const [open, minimised] = await Promise.all([openSources(ownTitles), minimisedSources()])
+export async function listSources(): Promise<CaptureSource[]> {
+  const [open, minimised] = await Promise.all([openSources(), minimisedSources()])
   // A window can be restored between the two looks, and the open copy has the picture.
   const seen = new Set(open.map((s) => nativeHandle(s.id)))
-  return [...open, ...minimised.filter((s) => !seen.has(nativeHandle(s.id)))]
+  const all = [...open, ...minimised.filter((s) => !seen.has(nativeHandle(s.id)))]
+  // The system returns them in no particular order. Screens first, then whatever is already open.
+  const rank = (s: CaptureSource): number => (s.kind === 'screen' ? 0 : s.minimised ? 2 : 1)
+  return all.sort((a, b) => rank(a) - rank(b))
 }
 
-async function openSources(ownTitles: string[]): Promise<CaptureSource[]> {
+async function openSources(): Promise<CaptureSource[]> {
   const sources = await desktopCapturer.getSources({
     types: ['screen', 'window'],
     thumbnailSize: { width: 480, height: 300 },
     fetchWindowIcons: true
   })
+  // By handle and not by title, since a browser tab could easily be called Swoopcast too.
+  const own = new Set(BrowserWindow.getAllWindows().map((w) => nativeHandle(w.getMediaSourceId())))
   return sources
-    .filter((s) => !ownTitles.includes(s.name))
+    .filter((s) => s.id.startsWith('screen') || !own.has(nativeHandle(s.id)))
     .map((s): CaptureSource => ({
       id: s.id,
       kind: s.id.startsWith('screen') ? 'screen' : 'window',
@@ -67,13 +72,16 @@ export function permissionReport(): PermissionReport {
       note: null
     }
   }
+  const blocked = user32Failure()
   const wayland = platform === 'linux' && process.env.XDG_SESSION_TYPE === 'wayland'
   return {
     platform,
     screen: 'granted',
     input: wayland ? 'unsupported' : 'granted',
     cleanCursor,
-    note: wayland
+    note: blocked
+      ? `Minimised windows can’t be listed on this computer, so open a window before you record it. (${blocked})`
+      : wayland
       ? 'Wayland doesn’t let apps see clicks outside their own window, so automatic zoom needs an X11 session. You can still add zooms by hand.'
       : null
   }

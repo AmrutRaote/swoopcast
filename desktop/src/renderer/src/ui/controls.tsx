@@ -4,7 +4,7 @@ type Tone = 'plain' | 'solid' | 'record' | 'quiet'
 
 const TONES: Record<Tone, string> = {
   plain: 'border border-rule bg-paper hover:border-soft',
-  solid: 'bg-ink text-paper hover:bg-[#2a3c5c]',
+  solid: 'bg-ink text-paper hover:bg-press',
   record: 'bg-rec text-white hover:bg-rec-deep',
   quiet: 'hover:bg-ink/8'
 }
@@ -107,7 +107,7 @@ export function Toggle({
       />
       <span
         aria-hidden
-        className="relative mt-0.5 h-5 w-9 shrink-0 rounded-full bg-[#a9b6c2] transition-colors peer-checked:bg-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-lens after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-paper after:transition-transform peer-checked:after:translate-x-4"
+        className="relative mt-0.5 h-5 w-9 shrink-0 rounded-full bg-off transition-colors peer-checked:bg-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-lens after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-paper after:transition-transform peer-checked:after:translate-x-4"
       />
     </label>
   )

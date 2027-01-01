@@ -175,11 +175,11 @@ function ClipLane({ clips, pps, total, selected }: { clips: Clip[]; pps: number;
         onClick={() => select({ kind: 'clip', id: clip.id })}
         onKeyDown={(e) => e.key === 'Enter' && select({ kind: 'clip', id: clip.id })}
         style={{ left: left + 0.5, width: Math.max(4, width - 1) }}
-        className={`absolute inset-y-0 flex items-center gap-2 overflow-hidden rounded bg-tape px-3.5 font-medium text-ink ${active ? 'z-10 ring-2 ring-ink' : 'hover:brightness-105'}`}
+        className={`absolute inset-y-0 flex items-center gap-2 overflow-hidden rounded bg-tape px-3.5 font-medium text-night ${active ? 'z-10 ring-2 ring-ink' : 'hover:brightness-105'}`}
       >
         <Edge side="left" onDown={trim('start')} />
         {width > 52 && <span className="tabular-nums">{timecode(clipLength(clip), true)}</span>}
-        {clip.speed !== 1 && width > 90 && <span className="rounded-sm bg-ink px-1.5 text-xs leading-5 text-tape tabular-nums">{clip.speed}×</span>}
+        {clip.speed !== 1 && width > 90 && <span className="rounded-sm bg-night px-1.5 text-xs leading-5 text-tape tabular-nums">{clip.speed}×</span>}
         {clip.muted && width > 110 && <VolumeX size={14} aria-label="Muted" />}
         <Edge side="right" onDown={trim('end')} />
       </div>

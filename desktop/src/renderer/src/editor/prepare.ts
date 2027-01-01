@@ -1,5 +1,5 @@
 import { ALL_FORMATS, CanvasSink, Input, UrlSource } from 'mediabunny'
-import { DEFAULT_LOOK } from '@shared/defaults'
+import { DEFAULT_LOOK, PLAIN_LOOK } from '@shared/defaults'
 import type { EditState, InputLog, Look, Project, ZoomSegment } from '@shared/types'
 import { autoZooms, type ZoomClick } from '@/engine/autozoom'
 import { pairPresses } from '@/engine/cursor'
@@ -48,13 +48,16 @@ export async function generateZooms(project: Project, events: InputLog, depth: n
 }
 
 export async function firstEdit(project: Project, events: InputLog, savedLook: Look | null): Promise<EditState> {
+  const clips = [{ id: newId('clip'), start: 0, end: project.media.screen.duration, speed: 1, muted: false }]
+  if (project.plain) return { clips, zooms: [], look: structuredClone(PLAIN_LOOK) }
+
   const look = structuredClone(savedLook ?? DEFAULT_LOOK)
   // A picture background belongs to the project it was added to.
   if (look.background.kind === 'image') look.background = DEFAULT_LOOK.background
   // Show what the person chose to capture, without making them find the setting.
   if (events.keys.some((k) => k.text !== undefined)) look.keys.mode = 'all'
   return {
-    clips: [{ id: newId('clip'), start: 0, end: project.media.screen.duration, speed: 1, muted: false }],
+    clips,
     zooms: await generateZooms(project, events, look.zoom.depth),
     look
   }
